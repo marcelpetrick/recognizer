@@ -22,7 +22,7 @@ Run the Recognizer local quality pipeline:
   3. Validate local Markdown links
   4. Run ESLint
   5. Run TypeScript type checking
-  6. Run Vitest unit and component tests
+  6. Run Vitest unit and component tests with the 99 % coverage gate
   7. Build the production Progressive Web App
   8. Run Playwright desktop/mobile browser and accessibility tests
 

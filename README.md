@@ -323,7 +323,7 @@ npm run format:check
 npm run docs:check-links
 npm run lint
 npm run typecheck
-npm test
+npm test              # unit tests with the 99 % coverage gate
 npm run build
 npm run test:e2e
 ```

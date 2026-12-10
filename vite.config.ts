@@ -40,5 +40,14 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     exclude: ['e2e/**', 'node_modules/**', 'dist/**'],
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/vite-env.d.ts'],
+      reporter: ['text-summary', 'json-summary', 'lcov', 'html'],
+      reportsDirectory: 'coverage',
+      // `npm test` fails below these values (also in CI).
+      thresholds: { lines: 99, branches: 99, statements: 99, functions: 99 },
+    },
   },
 })

@@ -1,7 +1,7 @@
 {
   "name": "recognizer-game",
   "private": true,
-  "version": "0.4.7",
+  "version": "0.4.8",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
@@ -13,7 +13,7 @@
     "docs:check-links": "node scripts/checkMarkdownLinks.mjs",
     "lint": "eslint .",
     "typecheck": "tsc -b",
-    "test": "vitest run",
+    "test": "vitest run --coverage",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "pipeline": "./localPipeline.sh"
@@ -37,6 +37,7 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.1.2",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.16.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-react-refresh": "0.5.8",

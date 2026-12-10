@@ -74,3 +74,30 @@ describe('single-player game state', () => {
     expect(abandonGame(completed)).toEqual(completed)
   })
 })
+
+describe('game state guards', () => {
+  it('rejects a game with fewer than two cards', () => {
+    const [card] = createChallenge(10, createSeededRandom(1))
+    expect(() => createGameRun([card])).toThrow('at least two cards')
+  })
+
+  it('has no layout seed for a card from another game', () => {
+    const run = createGameRun(createChallenge(10, createSeededRandom(2)))
+    const stranger = { ...run.cards[0], id: -1 }
+    expect(() => cardLayoutSeed(run, stranger)).toThrow('No layout seed')
+  })
+
+  it('refuses neighbouring cards that do not share exactly one symbol', () => {
+    const run = createGameRun(createChallenge(10, createSeededRandom(3)))
+    const broken = {
+      ...run,
+      cards: [run.cards[0], { ...run.cards[1], symbolIds: [-1, -2] }],
+    }
+    expect(() => currentMatch(broken)).toThrow('exactly one symbol')
+  })
+
+  it('leaves a run that is not in transition unchanged', () => {
+    const run = createGameRun(createChallenge(10, createSeededRandom(4)))
+    expect(finishTransition(run)).toBe(run)
+  })
+})

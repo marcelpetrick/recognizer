@@ -103,6 +103,7 @@ export function App() {
 
   function startGame() {
     sessionId.current += 1
+    /* v8 ignore if -- defensive: a game starts only from the menu or the results screen, where no card change is pending */
     if (transitionTimeoutId.current !== null) {
       window.clearTimeout(transitionTimeoutId.current)
       transitionTimeoutId.current = null
@@ -148,6 +149,7 @@ export function App() {
   }
 
   function handleSelection(symbolId: SymbolId) {
+    /* v8 ignore if -- defensive: the game view, the only caller, renders only with a run and a timer */
     if (!run || !timer) {
       return
     }
@@ -163,6 +165,7 @@ export function App() {
       return
     }
 
+    /* v8 ignore if -- defensive: the card buttons are disabled while a card change is pending */
     if (selection.result !== 'correct') {
       return
     }
@@ -174,6 +177,7 @@ export function App() {
     setSelectedSymbolId(symbolId)
     const activeSessionId = sessionId.current
     transitionTimeoutId.current = window.setTimeout(() => {
+      /* v8 ignore if -- defensive: every session change also clears this timeout */
       if (activeSessionId !== sessionId.current) {
         return
       }
@@ -184,6 +188,7 @@ export function App() {
 
       if (nextRun.phase === 'completed') {
         const finishedTimer = finishTimer(timer, performance.now())
+        /* v8 ignore next -- finishTimer always sets finishedAt; the fallback only satisfies the type */
         const finishedAt = finishedTimer.finishedAt ?? performance.now()
         const result = {
           id: crypto.randomUUID(),

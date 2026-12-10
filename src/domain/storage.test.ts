@@ -2,9 +2,11 @@ import {
   clearGameData,
   defaultGameData,
   loadGameData,
+  parseGameData,
   saveGameData,
   storageKey,
 } from './storage'
+import type { StorageLike } from './storage'
 import { emptyRankings } from './rankings'
 
 function createMemoryStorage(): Storage {
@@ -133,5 +135,103 @@ describe('local game storage', () => {
     expect(loaded.preferences.playerName).toBe('Theo')
     expect(loaded.rankings).toEqual(rankings)
     expect(loaded.nextInsertionOrder).toBe(1)
+  })
+})
+
+describe('stored data validation', () => {
+  const valid = () =>
+    JSON.parse(JSON.stringify(defaultGameData())) as Record<string, unknown>
+
+  it('accepts the default data and repairs an unknown language', () => {
+    const data = valid()
+    ;(data.preferences as Record<string, unknown>).language = 'xx'
+    expect(parseGameData(data)?.preferences.language).toBe('en')
+  })
+
+  it.each([
+    ['null', null],
+    ['a number', 7],
+    ['missing rankings', { ...valid(), rankings: undefined }],
+    ['rankings that are not an object', { ...valid(), rankings: 'x' }],
+    [
+      'a tier that is not a list',
+      { ...valid(), rankings: { ...emptyRankings(), 10: 'x' } },
+    ],
+    [
+      'a ranking entry that is null',
+      { ...valid(), rankings: { ...emptyRankings(), 10: [null] } },
+    ],
+    [
+      'a ranking entry without numbers',
+      { ...valid(), rankings: { ...emptyRankings(), 10: [{ id: 'a' }] } },
+    ],
+    ['a negative insertion counter', { ...valid(), nextInsertionOrder: -1 }],
+    ['an unknown version', { ...valid(), version: 99 }],
+    ['preferences that are null', { ...valid(), preferences: null }],
+    [
+      'preferences with a wrong type',
+      {
+        ...valid(),
+        preferences: { ...defaultGameData().preferences, soundEnabled: 'yes' },
+      },
+    ],
+  ])('rejects %s', (_name, value) => {
+    expect(parseGameData(value)).toBeUndefined()
+  })
+
+  it('sorts equal times by insertion order and keeps each entry in its own tier', () => {
+    const entry = (
+      id: string,
+      elapsedMs: number,
+      insertionOrder: number,
+      challengeSize = 10,
+    ) => ({
+      id,
+      playerName: id,
+      elapsedMs,
+      completedAt: 1,
+      insertionOrder,
+      challengeSize,
+    })
+    const data = {
+      ...valid(),
+      rankings: {
+        ...emptyRankings(),
+        10: [entry('b', 5, 2), entry('a', 5, 1), entry('c', 4, 3, 20)],
+      },
+    }
+    expect(parseGameData(data)?.rankings[10].map((e) => e.id)).toEqual([
+      'a',
+      'b',
+    ])
+  })
+})
+
+describe('storage failures', () => {
+  const failing: StorageLike = {
+    getItem: () => {
+      throw new Error('denied')
+    },
+    setItem: () => {
+      throw new Error('quota')
+    },
+    removeItem: () => {
+      throw new Error('denied')
+    },
+  }
+
+  it('uses defaults and reports failure without storage or when storage throws', () => {
+    expect(loadGameData()).toEqual(defaultGameData())
+    expect(loadGameData(failing)).toEqual(defaultGameData())
+    expect(saveGameData(undefined, defaultGameData())).toBe(false)
+    expect(saveGameData(failing, defaultGameData())).toBe(false)
+    expect(clearGameData()).toBe(false)
+    expect(clearGameData(failing)).toBe(false)
+  })
+
+  it('falls back to defaults for invalid stored JSON content', () => {
+    const storage = createMemoryStorage()
+    storage.setItem(storageKey, JSON.stringify({ version: 2 }))
+    expect(loadGameData(storage)).toEqual(defaultGameData())
   })
 })

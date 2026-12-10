@@ -31,3 +31,15 @@ describe('translations', () => {
     expect(en.resultSummary(10, 0)).toBe('10 cards · 0 wrong picks')
   })
 })
+
+describe('formatted texts', () => {
+  it('every language fills every formatted text with its values', () => {
+    for (const table of [en, de, hr]) {
+      for (const [key, value] of Object.entries(table)) {
+        if (typeof value !== 'function') continue
+        const text = (value as (...args: unknown[]) => string)(7, 9)
+        expect(text, key).toContain('7')
+      }
+    }
+  })
+})

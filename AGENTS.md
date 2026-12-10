@@ -18,6 +18,7 @@ Run the affected checks and keep them green; before finishing a task, run the fu
 ./localPipeline.sh        # format, doc links, lint, typecheck, unit tests, build, e2e
 ```
 
+- `npm test` measures coverage and fails below 99 % lines, branches, statements and functions (`vite.config.ts`). Mark a branch that cannot be reached with `/* v8 ignore … -- reason */` only, never to hide untested code.
 - E2E runs against the **production build** (`vite preview`), not the dev server.
 - Prove fixes for real: break the fix and watch the guarding test fail, then restore it. UI changes get verified in a real browser (screenshots), across all three languages and mobile + desktop widths.
 
