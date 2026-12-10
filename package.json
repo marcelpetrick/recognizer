@@ -1,7 +1,7 @@
 {
   "name": "recognizer-game",
   "private": true,
-  "version": "0.4.3",
+  "version": "0.4.4",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
@@ -51,9 +51,10 @@
   },
   "overrides": {
     "fast-uri": "3.1.9",
-    "minimatch": "11.0.4",
-    "glob": "14.0.3",
+    "minimatch": "11.0.10",
+    "glob": "14.0.6",
     "serialize-javascript": "7.1.4",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "terser": "5.51.4"
   }
 }
