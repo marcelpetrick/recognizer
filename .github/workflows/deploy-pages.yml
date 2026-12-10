@@ -30,6 +30,9 @@ jobs:
       - run: npm run build
         env:
           PUBLIC_BASE_PATH: /recognizer/
+      # Measure coverage for the README badges; the files ship inside the site under badges/.
+      - run: npm test
+      - run: node scripts/coverageBadges.mjs coverage/coverage-summary.json dist/badges
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
