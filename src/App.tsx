@@ -229,17 +229,17 @@ export function App() {
     return <AboutView t={t} onBack={() => setView('menu')} />
   }
 
-  if (view === 'results' && run && timer) {
+  if (view === 'results' && run && timer && resultSummary) {
     return (
       <ResultsView
         t={t}
         playerName={playerName}
         challengeSize={challengeSize}
-        elapsedMs={elapsedMilliseconds(timer, timer.finishedAt ?? now)}
+        elapsedMs={elapsedMilliseconds(timer, now)}
         incorrectSelections={run.incorrectSelections}
-        personalBest={resultSummary?.personalBest ?? false}
-        retained={resultSummary?.retained ?? false}
-        rank={resultSummary?.rank}
+        personalBest={resultSummary.personalBest}
+        retained={resultSummary.retained}
+        rank={resultSummary.rank}
         onPlayAgain={startGame}
         onMainMenu={() => setView('menu')}
         onViewRankings={() => setView('rankings')}
