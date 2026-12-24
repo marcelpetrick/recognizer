@@ -31,11 +31,22 @@ jobs:
         env:
           PUBLIC_BASE_PATH: /recognizer/
       # Measure coverage and the mutation score for the README badges; the files ship inside the
-      # site under badges/. The mutation run delays the deployment, but the badge then always
-      # shows the deployed commit, without waiting for the CI workflow or reading its artifacts.
+      # site under badges/. The mutation run delays the deployment, but the badge then shows the
+      # deployed commit, without waiting for the CI workflow or reading its artifacts. A failed or
+      # timed-out run does not block the deployment: the mutation job in ci.yml is the gate. A run
+      # below the score still writes its report; without a report the site has no mutation badge.
       - run: npm test
       - run: npm run test:mutation
-      - run: node scripts/coverageBadges.mjs coverage/coverage-summary.json dist/badges reports/mutation/mutation.json
+        continue-on-error: true
+        timeout-minutes: 60
+      - name: Write the badge files
+        run: |
+          if [ -f reports/mutation/mutation.json ]; then
+            node scripts/coverageBadges.mjs coverage/coverage-summary.json dist/badges reports/mutation/mutation.json
+          else
+            echo "::warning::No mutation report, so the site has no mutation score badge"
+            node scripts/coverageBadges.mjs coverage/coverage-summary.json dist/badges
+          fi
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
