@@ -39,6 +39,23 @@ describe('tiered rankings', () => {
     ])
   })
 
+  it('ranks an equal time by completion, not by the moment it is inserted', () => {
+    const later = insertResult(emptyRankings(), result('later', 3_000), 5)
+    const earlier = insertResult(later.rankings, result('earlier', 3_000), 2)
+
+    expect(earlier.rankings[10].map((entry) => entry.id)).toEqual([
+      'earlier',
+      'later',
+    ])
+  })
+
+  it('reports the rank of a result that is not the fastest', () => {
+    const first = insertResult(emptyRankings(), result('fast', 3_000), 1)
+    const second = insertResult(first.rankings, result('slow', 5_000), 2)
+
+    expect(second).toMatchObject({ rank: 2, retained: true })
+  })
+
   it('retains only the best ten entries', () => {
     let rankings = emptyRankings()
     for (let index = 0; index < rankingLimit; index += 1) {
@@ -53,6 +70,11 @@ describe('tiered rankings', () => {
     const winner = insertResult(rankings, result('winner', 500), 100)
 
     expect(outside.retained).toBe(false)
+    expect(outside.rank).toBeUndefined()
+    expect(outside.rankings[10].map((entry) => entry.id)).not.toContain(
+      'outside',
+    )
+    expect(winner.retained).toBe(true)
     expect(winner.rank).toBe(1)
     expect(winner.rankings[10]).toHaveLength(rankingLimit)
     expect(winner.rankings[10].at(-1)?.id).toBe('8')
@@ -70,6 +92,12 @@ describe('tiered rankings', () => {
     )
     expect(isPersonalBest(rankings, result('slower', 4_000, 10, 'Ana'))).toBe(
       false,
+    )
+    expect(isPersonalBest(rankings, result('equal', 3_000, 10, 'Ana'))).toBe(
+      true,
+    )
+    expect(isPersonalBest(rankings, result('other', 4_000, 10, 'Ben'))).toBe(
+      true,
     )
     expect(
       isPersonalBest(rankings, result('other-tier', 4_000, 20, 'Ana')),
