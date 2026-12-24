@@ -26,6 +26,12 @@ stateDiagram-v2
   [*] --> Menu
   Menu --> Help: open help
   Help --> Menu: return
+  Menu --> Rankings: open rankings
+  Rankings --> Menu: return
+  Menu --> Settings: open settings
+  Settings --> Menu: return
+  Menu --> About: open about
+  About --> Menu: return
   Menu --> Preparing: start selected tier
   Preparing --> Active: cards, layouts, assets ready, timer starts
   Active --> Active: wrong symbol / show non-blocking warning
@@ -35,7 +41,8 @@ stateDiagram-v2
   Completed --> Results: result is persisted and ranked
   Results --> Preparing: replay
   Results --> Menu: return
-  Active --> Abandoned: confirmed leave/restart
+  Results --> Rankings: view rankings
+  Active --> Abandoned: confirmed leave
   Abandoned --> Menu
 ```
 
@@ -76,8 +83,8 @@ sequenceDiagram
   else Correct, final
     R-->>T: Freeze elapsed monotonic time
     T-->>U: Completion time
-    U->>S: Validate, insert, and persist result
-    S-->>U: Tier rank and personal-best status
+    U->>U: Insert into tier, derive rank and personal best
+    U->>S: Persist rankings
     U-->>P: Results screen
   end
 ```
