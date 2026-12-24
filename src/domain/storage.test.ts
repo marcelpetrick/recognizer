@@ -148,62 +148,131 @@ describe('stored data validation', () => {
     expect(parseGameData(data)?.preferences.language).toBe('en')
   })
 
+  const entry = (
+    id: string,
+    elapsedMs: number,
+    insertionOrder: number,
+    challengeSize = 10,
+  ) => ({
+    id,
+    playerName: id,
+    elapsedMs,
+    completedAt: 1,
+    insertionOrder,
+    challengeSize,
+  })
+  const preferences = {
+    playerName: 'Mia',
+    challengeSize: 20,
+    soundEnabled: true,
+    reducedMotion: true,
+    language: 'de',
+  }
+  const rankings = {
+    10: [entry('a', 5, 0)],
+    20: [entry('b', 6, 1, 20)],
+    50: [entry('c', 7, 2, 50)],
+  }
+  const played = () => ({
+    version: 2,
+    preferences,
+    rankings,
+    nextInsertionOrder: 3,
+  })
+
   it.each([
     ['null', null],
     ['a number', 7],
-    ['missing rankings', { ...valid(), rankings: undefined }],
-    ['rankings that are not an object', { ...valid(), rankings: 'x' }],
-    [
-      'a tier that is not a list',
-      { ...valid(), rankings: { ...emptyRankings(), 10: 'x' } },
-    ],
-    [
-      'a ranking entry that is null',
-      { ...valid(), rankings: { ...emptyRankings(), 10: [null] } },
-    ],
-    [
-      'a ranking entry without numbers',
-      { ...valid(), rankings: { ...emptyRankings(), 10: [{ id: 'a' }] } },
-    ],
-    ['a negative insertion counter', { ...valid(), nextInsertionOrder: -1 }],
-    ['an unknown version', { ...valid(), version: 99 }],
-    ['preferences that are null', { ...valid(), preferences: null }],
-    [
-      'preferences with a wrong type',
-      {
-        ...valid(),
-        preferences: { ...defaultGameData().preferences, soundEnabled: 'yes' },
-      },
-    ],
+    ['a missing version', { ...played(), version: undefined }],
+    ['an unknown newer version', { ...played(), version: 99 }],
   ])('rejects %s', (_name, value) => {
     expect(parseGameData(value)).toBeUndefined()
   })
 
-  it('sorts equal times by insertion order and keeps each entry in its own tier', () => {
-    const entry = (
-      id: string,
-      elapsedMs: number,
-      insertionOrder: number,
-      challengeSize = 10,
-    ) => ({
-      id,
-      playerName: id,
-      elapsedMs,
-      completedAt: 1,
-      insertionOrder,
-      challengeSize,
+  it.each([
+    ['playerName', 7, ''],
+    ['challengeSize', 30, 10],
+    ['challengeSize', '20', 10],
+    ['soundEnabled', 'yes', false],
+    ['reducedMotion', null, false],
+    ['language', 'xx', 'en'],
+  ])('replaces only the invalid setting %s = %j', (key, value, repaired) => {
+    expect(
+      parseGameData({
+        ...played(),
+        preferences: { ...preferences, [key]: value },
+      }),
+    ).toEqual({ ...played(), preferences: { ...preferences, [key]: repaired } })
+  })
+
+  it('keeps the rankings when the preferences are missing', () => {
+    expect(parseGameData({ ...played(), preferences: null })).toEqual({
+      ...played(),
+      preferences: defaultGameData().preferences,
     })
-    const data = {
-      ...valid(),
+  })
+
+  it.each([
+    ['null', null],
+    ['incomplete', { id: 'x' }],
+    ['without a finite time', { ...entry('x', 1, 9), elapsedMs: null }],
+    ['of an unknown challenge size', entry('x', 1, 9, 30)],
+  ])('drops only a ranking entry that is %s', (_name, broken) => {
+    expect(
+      parseGameData({
+        ...played(),
+        rankings: { ...rankings, 10: [broken, ...rankings[10]] },
+      }),
+    ).toEqual(played())
+  })
+
+  it.each([
+    ['missing', undefined],
+    ['not a list', 'x'],
+  ])('keeps the other tiers when one is %s', (_name, tier) => {
+    expect(
+      parseGameData({ ...played(), rankings: { ...rankings, 50: tier } }),
+    ).toEqual({ ...played(), rankings: { ...rankings, 50: [] } })
+  })
+
+  it('ignores an unknown tier', () => {
+    expect(
+      parseGameData({
+        ...played(),
+        rankings: { ...rankings, 30: [entry('x', 1, 9, 30)] },
+      }),
+    ).toEqual(played())
+  })
+
+  it.each([
+    ['missing', undefined],
+    ['not an object', 'x'],
+  ])('keeps the preferences when the rankings are %s', (_name, value) => {
+    expect(parseGameData({ ...played(), rankings: value })).toEqual({
+      ...played(),
+      rankings: emptyRankings(),
+    })
+  })
+
+  it.each([undefined, 'x', -1, 1.5, 0])(
+    'raises the insertion counter %j above every kept entry',
+    (nextInsertionOrder) => {
+      expect(parseGameData({ ...played(), nextInsertionOrder })).toEqual(
+        played(),
+      )
+    },
+  )
+
+  it('sorts equal times by insertion order and files each entry under its own tier', () => {
+    const parsed = parseGameData({
+      ...played(),
       rankings: {
         ...emptyRankings(),
         10: [entry('b', 5, 2), entry('a', 5, 1), entry('c', 4, 3, 20)],
       },
-    }
-    expect(parseGameData(data)?.rankings[10].map((e) => e.id)).toEqual([
-      'a',
-      'b',
-    ])
+    })
+    expect(parsed?.rankings[10].map((e) => e.id)).toEqual(['a', 'b'])
+    expect(parsed?.rankings[20].map((e) => e.id)).toEqual(['c'])
   })
 })
 

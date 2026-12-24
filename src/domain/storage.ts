@@ -60,34 +60,45 @@ function isRankingEntry(value: unknown): value is RankingEntry {
   )
 }
 
-function isPreferencesBase(
-  value: unknown,
-): value is Omit<Preferences, 'language'> {
-  if (!value || typeof value !== 'object') {
-    return false
-  }
-  const preferences = value as Record<string, unknown>
-  return (
-    typeof preferences.playerName === 'string' &&
-    typeof preferences.challengeSize === 'number' &&
-    isChallengeSize(preferences.challengeSize) &&
-    typeof preferences.soundEnabled === 'boolean' &&
-    typeof preferences.reducedMotion === 'boolean'
-  )
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object'
+    ? (value as Record<string, unknown>)
+    : {}
 }
 
-function parseRankings(value: unknown): TieredRankings | undefined {
-  if (!value || typeof value !== 'object') {
-    return undefined
+/** Keeps every valid setting and replaces only the invalid ones. */
+function repairPreferences(value: unknown): Preferences {
+  const { playerName, challengeSize, soundEnabled, reducedMotion, language } =
+    asRecord(value)
+  return {
+    playerName:
+      typeof playerName === 'string'
+        ? playerName
+        : defaultPreferences.playerName,
+    challengeSize:
+      typeof challengeSize === 'number' && isChallengeSize(challengeSize)
+        ? challengeSize
+        : defaultPreferences.challengeSize,
+    soundEnabled:
+      typeof soundEnabled === 'boolean'
+        ? soundEnabled
+        : defaultPreferences.soundEnabled,
+    reducedMotion:
+      typeof reducedMotion === 'boolean'
+        ? reducedMotion
+        : defaultPreferences.reducedMotion,
+    // Added in v2, so it is also missing from every v1 payload.
+    language: isLanguage(language) ? language : defaultPreferences.language,
   }
+}
 
-  const rankingRecord = value as Record<string, unknown>
+/** Keeps every valid entry, filed under the challenge size it was played at. */
+function repairRankings(value: unknown): TieredRankings {
+  const entries = Object.values(asRecord(value))
+    .flatMap((tier): unknown[] => (Array.isArray(tier) ? tier : []))
+    .filter(isRankingEntry)
   const rankings = emptyRankings()
   for (const tier of challengeSizes) {
-    const entries = rankingRecord[tier]
-    if (!Array.isArray(entries) || !entries.every(isRankingEntry)) {
-      return undefined
-    }
     rankings[tier] = entries
       .filter((entry) => entry.challengeSize === tier)
       .sort(
@@ -100,35 +111,36 @@ function parseRankings(value: unknown): TieredRankings | undefined {
   return rankings
 }
 
-const supportedVersions = [1, currentVersion] as const
+/** The counter must stay above every kept entry, or a later tie would win. */
+function repairInsertionOrder(
+  value: unknown,
+  rankings: TieredRankings,
+): number {
+  const stored =
+    typeof value === 'number' && Number.isSafeInteger(value) ? value : 0
+  const used = challengeSizes
+    .flatMap((tier) => rankings[tier].map((entry) => entry.insertionOrder))
+    .filter(Number.isSafeInteger)
+  return Math.max(0, stored, ...used.map((order) => order + 1))
+}
 
+const supportedVersions: readonly unknown[] = [1, currentVersion]
+
+/**
+ * Repairs a payload of a supported version (all share one base shape).
+ * Returns undefined only when the payload cannot be interpreted at all.
+ */
 export function parseGameData(value: unknown): StoredGameData | undefined {
-  if (!value || typeof value !== 'object') {
+  const data = asRecord(value)
+  if (!supportedVersions.includes(data.version)) {
     return undefined
   }
-  const data = value as Record<string, unknown>
-  const rankings = parseRankings(data.rankings)
-  if (
-    !rankings ||
-    typeof data.nextInsertionOrder !== 'number' ||
-    !Number.isSafeInteger(data.nextInsertionOrder) ||
-    data.nextInsertionOrder < 0 ||
-    !supportedVersions.includes(data.version as 1 | typeof currentVersion) ||
-    !isPreferencesBase(data.preferences)
-  ) {
-    return undefined
-  }
-
-  // Every schema version shares this base shape; only `language` (added in
-  // v2) needs repairing when it's missing (v1 data) or invalid.
-  const storedLanguage = (data.preferences as Record<string, unknown>).language
-  const language = isLanguage(storedLanguage) ? storedLanguage : 'en'
-
+  const rankings = repairRankings(data.rankings)
   return {
     version: currentVersion,
-    preferences: { ...data.preferences, language },
+    preferences: repairPreferences(data.preferences),
     rankings,
-    nextInsertionOrder: data.nextInsertionOrder,
+    nextInsertionOrder: repairInsertionOrder(data.nextInsertionOrder, rankings),
   }
 }
 
