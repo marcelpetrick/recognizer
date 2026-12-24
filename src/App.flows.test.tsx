@@ -377,3 +377,23 @@ describe('starting with damaged stored data', () => {
     expect(Object.values({ ...window.localStorage })).toContain(newer)
   })
 })
+
+describe('when the browser blocks site data', () => {
+  it('starts, changes settings and clears data without storage', () => {
+    vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new DOMException('Access is denied', 'SecurityError')
+    })
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    render(<App />)
+    expectMenu()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    fireEvent.click(screen.getByLabelText('Reduce animations'))
+    expect(screen.getByLabelText('Reduce animations')).toBeChecked()
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Clear local game data' }),
+    )
+    expect(screen.getByLabelText('Reduce animations')).not.toBeChecked()
+  })
+})

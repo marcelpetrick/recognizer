@@ -17,6 +17,7 @@ import {
 } from './domain/timer'
 import { insertResult, isPersonalBest } from './domain/rankings'
 import {
+  browserStorage,
   clearGameData,
   defaultGameData,
   loadGameData,
@@ -39,7 +40,7 @@ type View =
 export function App() {
   const [view, setView] = useState<View>('menu')
   const [gameData, setGameData] = useState<StoredGameData>(() =>
-    loadGameData(window.localStorage),
+    loadGameData(browserStorage()),
   )
   const [run, setRun] = useState<GameRun | null>(null)
   const [timer, setTimer] = useState<RunTimer | null>(null)
@@ -67,7 +68,7 @@ export function App() {
       skipNextSave.current = false
       return
     }
-    saveGameData(window.localStorage, gameData)
+    saveGameData(browserStorage(), gameData)
   }, [gameData])
 
   useEffect(() => {
@@ -143,7 +144,7 @@ export function App() {
   }
 
   function clearData() {
-    clearGameData(window.localStorage)
+    clearGameData(browserStorage())
     skipNextSave.current = true
     setGameData(defaultGameData())
   }

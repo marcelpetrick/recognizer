@@ -17,6 +17,18 @@ export interface StorageLike {
   removeItem(key: string): void
 }
 
+/**
+ * The local storage of the browser, or undefined when the browser blocks site
+ * data: reading the property itself then throws a SecurityError.
+ */
+export function browserStorage(): StorageLike | undefined {
+  try {
+    return window.localStorage
+  } catch {
+    return undefined
+  }
+}
+
 export interface StoredGameData {
   readonly version: typeof currentVersion
   readonly preferences: Preferences
