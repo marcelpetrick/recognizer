@@ -24,6 +24,29 @@ function createMemoryStorage(): Storage {
 }
 
 describe('local game storage', () => {
+  it('starts with silent, unnamed 10-card games in English', () => {
+    expect(defaultGameData()).toEqual({
+      version: 2,
+      preferences: {
+        playerName: '',
+        challengeSize: 10,
+        soundEnabled: false,
+        reducedMotion: false,
+        language: 'en',
+      },
+      rankings: { 10: [], 20: [], 50: [] },
+      nextInsertionOrder: 0,
+    })
+  })
+
+  it('keeps using the key under which players already have data', () => {
+    const storage = createMemoryStorage()
+    saveGameData(storage, defaultGameData())
+
+    expect(storage.key(0)).toBe('recognizer-game:v1')
+    expect(storage.length).toBe(1)
+  })
+
   it('round-trips validated data', () => {
     const storage = createMemoryStorage()
     const data = {
@@ -216,6 +239,14 @@ describe('stored data validation', () => {
     ['null', null],
     ['incomplete', { id: 'x' }],
     ['without a finite time', { ...entry('x', 1, 9), elapsedMs: null }],
+    // JSON.parse turns an oversized number such as 1e999 into Infinity.
+    ['endless', { ...entry('x', 1, 9), elapsedMs: Infinity }],
+    ['without an id', { ...entry('x', 1, 9), id: 7 }],
+    ['without a player name', { ...entry('x', 1, 9), playerName: null }],
+    ['without a date', { ...entry('x', 1, 9), completedAt: '1' }],
+    ['of an endless date', { ...entry('x', 1, 9), completedAt: Infinity }],
+    ['without an order', { ...entry('x', 1, 9), insertionOrder: '9' }],
+    ['of an endless order', { ...entry('x', 1, 9), insertionOrder: Infinity }],
     ['of an unknown challenge size', entry('x', 1, 9, 30)],
   ])('drops only a ranking entry that is %s', (_name, broken) => {
     expect(
@@ -262,6 +293,43 @@ describe('stored data validation', () => {
       )
     },
   )
+
+  it('keeps an insertion counter that is already higher', () => {
+    expect(
+      parseGameData({ ...played(), nextInsertionOrder: 12 })
+        ?.nextInsertionOrder,
+    ).toBe(12)
+  })
+
+  it('never starts the insertion counter below zero', () => {
+    expect(
+      parseGameData({ version: 2, nextInsertionOrder: -5 })?.nextInsertionOrder,
+    ).toBe(0)
+  })
+
+  it('keeps the insertion counter whole next to a fractional entry', () => {
+    expect(
+      parseGameData({
+        ...played(),
+        rankings: { ...rankings, 10: [entry('a', 5, 7.5)] },
+      })?.nextInsertionOrder,
+    ).toBe(3)
+  })
+
+  it('restores the order by time and keeps the best ten', () => {
+    const times = [9, 3, 12, 1, 7, 5, 11, 2, 8, 4, 10, 6]
+    const parsed = parseGameData({
+      ...played(),
+      rankings: {
+        ...rankings,
+        10: times.map((time, order) => entry(`t${time}`, time, order)),
+      },
+    })
+
+    expect(parsed?.rankings[10].map((e) => e.elapsedMs)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+    ])
+  })
 
   it('sorts equal times by insertion order and files each entry under its own tier', () => {
     const parsed = parseGameData({
@@ -323,6 +391,18 @@ describe('unreadable stored data', () => {
     expect(storage.getItem(`${storageKey}:backup-1`)).toBe(raw)
     expect(loadGameData(storage)).toEqual(defaultGameData())
     expect(storage.length).toBe(2)
+  })
+
+  it.each([
+    ['no data', undefined],
+    ['current data', JSON.stringify(defaultGameData())],
+    ['version 1 data', JSON.stringify({ ...defaultGameData(), version: 1 })],
+  ])('makes no backup of %s', (_name, raw) => {
+    const storage = createMemoryStorage()
+    if (raw !== undefined) storage.setItem(storageKey, raw)
+
+    expect(saveGameData(storage, defaultGameData())).toBe(true)
+    expect(storage.length).toBe(1)
   })
 
   it('keeps earlier backups and clears all of them with the game data', () => {
