@@ -19,6 +19,9 @@ export default defineConfig({
     // not the dev server: build fresh, then serve dist via vite preview.
     command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4173',
     url: 'http://127.0.0.1:4173',
+    // The command includes a full production build, which can take longer than
+    // the default 60 s on a busy machine. Test timeouts are not affected.
+    timeout: 240_000,
     reuseExistingServer: !process.env.CI,
   },
 })
