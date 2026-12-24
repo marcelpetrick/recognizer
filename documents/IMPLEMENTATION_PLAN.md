@@ -4,11 +4,13 @@ This plan delivers the MVP in small, reviewable commits. Each implementation com
 
 ## Status
 
-This is the original delivery plan; the steps below are kept as written. The application has since been built, and it differs from the plan in these points:
+This is the original delivery plan; the steps below are kept as written. The application has since been built, and it differs from the plan, among others, in these points:
 
 - Symbols are Lucide vector icons, not a generated icon library; there is no asset-generation record or contact sheet.
 - The game screen offers a confirmed leave, but no separate restart control.
-- The end-to-end tests use no deterministic test hooks.
+- The run timer is monotonic rather than wall-clock based.
+- Card layouts use fixed slots with small random offsets instead of bounded placement attempts with a fallback.
+- The end-to-end tests cover fewer journeys than step 17 lists and use no deterministic test hooks.
 
 [C4_architecture.md](./C4_architecture.md) describes the current structure.
 
