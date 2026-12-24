@@ -2,7 +2,12 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { act } from 'react'
 import { App } from './App'
 import { playFeedbackTone } from './feedback'
-import { defaultGameData, storageKey } from './domain/storage'
+import {
+  defaultGameData,
+  defaultPreferences,
+  storageKey,
+  type StoredGameData,
+} from './domain/storage'
 import type { Preferences } from './domain/types'
 
 vi.mock('./feedback', () => ({ playFeedbackTone: vi.fn() }))
@@ -25,8 +30,8 @@ function picks() {
   }
 }
 
-const startButton = () =>
-  screen.getByRole('button', { name: /start timed challenge/i })
+// By text: a role query over the whole screen is many times slower.
+const startButton = () => screen.getByText('Start timed challenge')
 
 /** Only the menu can start a challenge; other screens share its heading. */
 function expectMenu() {
@@ -41,15 +46,15 @@ function startGame() {
 
 const storedData = () => JSON.parse(window.localStorage.getItem(storageKey)!)
 
-function storePreferences(changes: Partial<Preferences>) {
-  const data = defaultGameData()
+function storeData(changes: Partial<StoredGameData>) {
   window.localStorage.setItem(
     storageKey,
-    JSON.stringify({
-      ...data,
-      preferences: { ...data.preferences, ...changes },
-    }),
+    JSON.stringify({ ...defaultGameData(), ...changes }),
   )
+}
+
+function storePreferences(changes: Partial<Preferences>) {
+  storeData({ preferences: { ...defaultPreferences, ...changes } })
 }
 
 function playToEnd() {
@@ -213,27 +218,51 @@ describe('App flows', () => {
     expectMenu()
   })
 
-  it('plays again from the start and ranks both runs', () => {
+  it('returns from the results to the menu, ready for a new game', () => {
     vi.useFakeTimers()
     startGame()
     playToEnd()
-    fireEvent.click(screen.getByRole('button', { name: 'Play again' }))
-    expect(screen.getByText('0 of 9 matches')).toBeInTheDocument()
-    expect(screen.getByLabelText('Elapsed time')).toHaveTextContent('00:00')
+    fireEvent.click(screen.getByRole('button', { name: 'Main menu' }))
+    expect(vi.getTimerCount()).toBe(0)
 
-    act(() => vi.advanceTimersByTime(1_000))
+    fireEvent.click(startButton())
+    expect(screen.getByText('0 of 9 matches')).toBeInTheDocument()
+  })
+
+  it('ranks a slower run below an earlier one and plays again from the start', () => {
+    vi.useFakeTimers()
+    const earlier = {
+      id: 'earlier',
+      playerName: '',
+      challengeSize: 10,
+      elapsedMs: 1_000,
+      completedAt: 1,
+      insertionOrder: 0,
+    } as const
+    storeData({
+      rankings: { 10: [earlier], 20: [], 50: [] },
+      nextInsertionOrder: 1,
+    })
+    startGame()
     playToEnd()
+
+    expect(vi.getTimerCount()).toBe(0)
     expect(screen.queryByText('New personal best!')).not.toBeInTheDocument()
     expect(screen.getByText('Rank #2 in this tier')).toBeInTheDocument()
     const { rankings, nextInsertionOrder } = storedData()
     expect(rankings[10]).toMatchObject([
-      { elapsedMs: 2_160, insertionOrder: 0 },
-      { elapsedMs: 3_160, insertionOrder: 1 },
+      earlier,
+      { elapsedMs: 2_160, insertionOrder: 1 },
     ])
     expect(nextInsertionOrder).toBe(2)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Main menu' }))
-    expectMenu()
+    fireEvent.click(screen.getByRole('button', { name: 'Play again' }))
+    expect(screen.getByText('0 of 9 matches')).toBeInTheDocument()
+    expect(screen.getByLabelText('Elapsed time')).toHaveTextContent('00:00')
+    fireEvent.click(picks().match)
+    act(() => vi.advanceTimersByTime(1_000))
+    expect(screen.getByText('1 of 9 matches')).toBeInTheDocument()
+    expect(screen.getByLabelText('Elapsed time')).toHaveTextContent('00:01')
   })
 
   it('leaves no timer running outside a game', () => {
@@ -248,11 +277,6 @@ describe('App flows', () => {
     expect(vi.getTimerCount()).toBe(2)
     fireEvent.click(screen.getByRole('button', { name: /leave game/i }))
     expectMenu()
-    expect(vi.getTimerCount()).toBe(0)
-
-    fireEvent.click(startButton())
-    expect(screen.getByText('0 of 9 matches')).toBeInTheDocument()
-    playToEnd()
     expect(vi.getTimerCount()).toBe(0)
   })
 
