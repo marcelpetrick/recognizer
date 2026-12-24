@@ -31,7 +31,7 @@ C4Container
   Rel(player, spa, "Uses")
   Rel(spa, storage, "Loads, validates, migrates, saves", "JSON")
   Rel(sw, pages, "Fetches and caches assets", "HTTPS")
-  Rel(spa, sw, "Registered by", "virtual:pwa-register")
+  Rel(spa, sw, "Registers", "virtual:pwa-register")
 ```
 
 ## Level 3 — Components (inside the SPA)
@@ -39,25 +39,34 @@ C4Container
 The core rule: everything in `src/domain/` is framework-free TypeScript with injected randomness and time, so the game rules are fully unit-testable without React.
 
 ```mermaid
-C4Component
-  title Components — Single-Page Application
-  Container_Boundary(spa, "Single-Page Application") {
-    Component(app, "App", "src/App.tsx", "Orchestrator: state, effects, view selection, run lifecycle; no presentation markup")
-    Component(views, "Views", "src/views/*", "MenuView, HelpView, GameView, ResultsView, RankingsView, SettingsView, AboutView — presentational, receive translations and callbacks")
-    Component(cards, "Card rendering", "src/components/*", "SymbolCard and SymbolMark render the seeded symbol layouts; ErrorBoundary catches render crashes")
-    Component(i18n, "Translations", "src/i18n/*", "Typed en/hr/de tables; a missing key in any language is a compile-time error")
-    Component(domain, "Game domain", "src/domain/*", "deck (projective plane), challenge (seeded shuffle), game (run state machine), layout (seeded geometry), timer, rankings, storage, symbols, types")
-    Component(audio, "Feedback audio", "src/feedback.ts", "Optional Web Audio tones over one shared AudioContext")
-  }
-  ContainerDb_Ext(storage, "Browser Local Storage")
-  Rel(app, views, "Renders one of")
-  Rel(views, cards, "GameView composes")
-  Rel(app, domain, "Drives run state, timing, ranking insertion")
-  Rel(app, i18n, "Selects the active language table")
-  Rel(views, i18n, "Read strings from")
-  Rel(app, audio, "Triggers on selection feedback")
-  Rel(app, storage, "loadGameData / saveGameData via the storage adapter")
+flowchart TB
+  subgraph spa [Single-Page Application]
+    main["main.tsx<br/>mounts App inside ErrorBoundary,<br/>registers the service worker"]
+    app["App (src/App.tsx)<br/>state, effects, view selection,<br/>run lifecycle"]
+    views["Views (src/views/)<br/>Menu, Help, Game, Results,<br/>Rankings, Settings, About"]
+    cards["Components (src/components/)<br/>SymbolCard, SymbolMark,<br/>symbolIcons, ErrorBoundary"]
+    i18n["Translations (src/i18n/)<br/>typed en, hr, de tables"]
+    audio["Feedback audio (src/feedback.ts)<br/>optional Web Audio tones"]
+    domain["Game domain (src/domain/)<br/>deck, challenge, game, layout, timer,<br/>rankings, storage, symbols, types"]
+  end
+  storage[("Browser Local Storage")]
+  main --> app
+  main --> cards
+  app --> views
+  app --> i18n
+  app --> audio
+  app -->|run, timing, rankings, persistence| domain
+  views --> i18n
+  views -->|GameView| cards
+  views -->|formatting and types| domain
+  cards -->|layout and symbol catalog| domain
+  domain -->|storage adapter| storage
 ```
+
+- `App` renders no markup of its own; it selects one view and passes it data and callbacks.
+- The views are presentational and receive the active translation table. A missing key in any language is a compile-time error.
+- `SymbolCard` and `SymbolMark` render the seeded layouts with Lucide icons. `ErrorBoundary` catches render crashes.
+- All tones share one `AudioContext`.
 
 ## Level 4 — Code (domain model)
 
@@ -99,16 +108,16 @@ classDiagram
     +rankings: TieredRankings
     +nextInsertionOrder: number
   }
-  GameRun "1" o-- "10..50" Card : plays
+  GameRun "1" o-- "10, 20 or 50" Card : plays
   StoredGameData "1" *-- "1" Preferences
-  StoredGameData "1" *-- "3 tiers" RankingEntry : rankings
+  StoredGameData "1" *-- "0..30" RankingEntry : rankings, up to 10 per tier
 ```
 
 Notes:
 
 - The deck is generated from the finite projective plane of order 7 (`src/domain/deck.ts`): 57 cards, 8 symbols each, every pair of cards shares exactly one symbol. Tests assert every invariant over all card pairs.
 - `RunTimer` values come from the monotonic `performance.now()`; only `RankingEntry.completedAt` is a wall-clock date.
-- `storage.ts` validates untrusted JSON at the boundary and repairs or migrates old payloads (v1 → v2 added `language`) instead of discarding rankings.
+- `storage.ts` validates untrusted JSON under the key `recognizer-game:v1` (the key stays fixed; the schema version is inside the payload). It migrates v1 data (v2 added `language`) and repairs an invalid language. A payload that fails any other check is replaced by the defaults.
 
 ## Runtime view — one correct selection
 
@@ -118,6 +127,7 @@ sequenceDiagram
   participant GV as GameView
   participant A as App
   participant D as domain/game
+  participant R as domain/rankings
   participant S as domain/storage
   P->>GV: taps the shared symbol
   GV->>A: onSelect(symbolId)
@@ -130,8 +140,10 @@ sequenceDiagram
   else final pair solved
     D-->>A: phase "completed"
     A->>A: freeze timer, build result
+    A->>R: isPersonalBest, insertResult
+    R-->>A: personal best, rank, updated rankings
     A->>S: saveGameData (rankings + preferences)
-    A->>GV: switch to ResultsView
+    A->>A: show ResultsView
   end
 ```
 
@@ -141,13 +153,12 @@ The complete game state machine (menu, preparing, active, transitioning, complet
 
 ```mermaid
 flowchart LR
-  Dev[Developer push / PR] --> CI[GitHub Actions: ci.yml<br>format, links, lint, types, unit, build, e2e]
-  Dev --> Scan[GitHub Actions: codeql.yml<br>CodeQL security-extended]
+  Dev[Developer push / PR] -->|push to master or pull request| CI[GitHub Actions: ci.yml<br>format, links, lint, types, unit, build, e2e]
+  Dev -->|push to master, pull request, weekly| Scan[GitHub Actions: codeql.yml<br>CodeQL security-extended]
   Dev -->|pull request| Review[GitHub Actions: dependency-review.yml<br>advisory and licence gate]
-  Dev -->|push to master| Deploy[GitHub Actions: deploy-pages.yml<br>build with PUBLIC_BASE_PATH=/recognizer/]
+  Dev -->|push to master| Deploy[GitHub Actions: deploy-pages.yml<br>build with PUBLIC_BASE_PATH=/recognizer/,<br>unit tests, coverage badges]
   Deploy --> Pages[GitHub Pages<br>marcelpetrick.github.io/recognizer]
   Pages --> Browser[Player's browser<br>SPA + service worker + localStorage]
   Scan --> Alerts[GitHub code scanning alerts]
-  Dependabot[Dependabot weekly] --> CI
-  Dependabot --> Review
+  Dependabot[Dependabot weekly] -->|opens pull requests| Dev
 ```
