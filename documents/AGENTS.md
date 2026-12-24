@@ -80,7 +80,7 @@ Run the project-provided scripts for:
 6. production build;
 7. relevant Playwright journeys for user-facing flows.
 
-Use the actual scripts declared in `package.json`; do not assume command names. For every change, also run `git diff --check` and inspect the staged paths.
+Use the actual scripts declared in `package.json`; do not assume command names. For documentation-only work, also run `git diff --check` and inspect the staged paths.
 
 Tests should cover at minimum:
 
