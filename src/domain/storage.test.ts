@@ -418,6 +418,19 @@ describe('unreadable stored data', () => {
     expect(storage.length).toBe(0)
   })
 
+  it('backs up the same unreadable payload only once', () => {
+    const storage = createMemoryStorage()
+    for (const raw of [invalidJson, newer, invalidJson, newer]) {
+      storage.setItem(storageKey, raw)
+      expect(saveGameData(storage, defaultGameData())).toBe(true)
+    }
+
+    expect(storage.getItem(`${storageKey}:backup-1`)).toBe(invalidJson)
+    expect(storage.getItem(`${storageKey}:backup-2`)).toBe(newer)
+    expect(storage.length).toBe(3)
+    expect(loadGameData(storage)).toEqual(defaultGameData())
+  })
+
   it('does not overwrite the original when the backup fails', () => {
     const storage = createMemoryStorage()
     storage.setItem(storageKey, invalidJson)

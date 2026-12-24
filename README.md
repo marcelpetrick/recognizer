@@ -261,7 +261,7 @@ Each ranking:
 
 The same time-based rule is the benchmark: a result is compared only with results in its own challenge tier. No predefined percentile or global benchmark is part of the MVP. Because data is browser-local and editable by the device owner, rankings are casual feedback rather than cheat-resistant competition.
 
-Local persistent data includes rankings, previously used player name, personal bests derived from results, sound/motion preferences, and selected challenge size. Stored data has an explicit schema version and is validated when loaded: invalid settings are reset and invalid ranking entries dropped one by one, and everything valid is kept. Data that cannot be interpreted (invalid JSON or a newer version) is copied to a `recognizer-game:v1:backup-<n>` key before new data is saved. The settings/ranking UI provides a confirmed action to clear all game data, including these backups.
+Local persistent data includes rankings, previously used player name, personal bests derived from results, sound/motion preferences, and selected challenge size. Stored data has an explicit schema version and is validated when loaded: invalid settings are reset and invalid ranking entries dropped one by one, and everything valid is kept. Data that cannot be interpreted (invalid JSON or a newer version) is copied to a `recognizer-game:v1:backup-<n>` key before new data is saved, unless an identical backup exists. The settings/ranking UI provides a confirmed action to clear all game data, including these backups.
 
 ## Responsive design and accessibility
 

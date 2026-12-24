@@ -154,15 +154,20 @@ function parseStored(raw: string): StoredGameData | undefined {
 
 const backupKey = (index: number) => `${storageKey}:backup-${index}`
 
-/** Copies an unreadable payload to the first free backup key. */
+/** Copies an unreadable payload to the first free backup key, but only once. */
 function backUpUnreadable(storage: StorageLike): void {
   const raw = storage.getItem(storageKey)
   if (!raw || parseStored(raw)) {
     return
   }
   let index = 1
-  while (storage.getItem(backupKey(index)) !== null) {
+  let backup = storage.getItem(backupKey(index))
+  while (backup !== null) {
+    if (backup === raw) {
+      return
+    }
     index += 1
+    backup = storage.getItem(backupKey(index))
   }
   storage.setItem(backupKey(index), raw)
 }
