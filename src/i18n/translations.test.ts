@@ -16,6 +16,8 @@ describe('translations', () => {
     expect(hr.resultSummary(50, 5)).toBe('50 karata · 5 pogrešnih pokušaja')
     expect(hr.resultSummary(50, 11)).toBe('50 karata · 11 pogrešnih pokušaja')
     expect(hr.resultSummary(50, 12)).toBe('50 karata · 12 pogrešnih pokušaja')
+    expect(hr.resultSummary(50, 13)).toBe('50 karata · 13 pogrešnih pokušaja')
+    expect(hr.resultSummary(50, 14)).toBe('50 karata · 14 pogrešnih pokušaja')
     expect(hr.resultSummary(50, 41)).toBe('50 karata · 41 pogrešan pokušaj')
   })
 
@@ -32,13 +34,48 @@ describe('translations', () => {
   })
 })
 
+const tables = [
+  ['en', en],
+  ['de', de],
+  ['hr', hr],
+] as const
+
+describe('completeness', () => {
+  it.each(tables)('%s offers every text the English table has', (_, table) => {
+    expect(Object.keys(table).sort()).toEqual(Object.keys(en).sort())
+  })
+
+  it.each(tables)('%s leaves no fixed text empty', (_, table) => {
+    const empty = Object.entries(table)
+      .filter(([, value]) => typeof value !== 'function')
+      .flatMap(([key, value]) =>
+        [value].flat().map((text) => [key, text] as const),
+      )
+      .filter(([, text]) => String(text).trim() === '')
+    expect(empty).toEqual([])
+  })
+
+  it.each(tables)(
+    '%s explains the game in five different steps',
+    (_, table) => {
+      expect(new Set(table.helpSteps).size).toBe(5)
+    },
+  )
+
+  it('labels each language button differently', () => {
+    expect(new Set(tables.map(([, table]) => table.languageCode)).size).toBe(3)
+  })
+})
+
 describe('formatted texts', () => {
-  it('every language fills every formatted text with its values', () => {
-    for (const table of [en, de, hr]) {
-      for (const [key, value] of Object.entries(table)) {
-        if (typeof value !== 'function') continue
-        const text = (value as (...args: unknown[]) => string)(7, 9)
-        expect(text, key).toContain('7')
+  it.each(tables)('%s shows every value it is given', (_, table) => {
+    for (const [key, value] of Object.entries(table)) {
+      if (typeof value !== 'function') continue
+      const values = [37, 49].slice(0, value.length)
+      expect(values.length, key).toBeGreaterThan(0)
+      const text = (value as (...args: number[]) => string)(...values)
+      for (const shown of values) {
+        expect(text, key).toContain(String(shown))
       }
     }
   })
