@@ -44,3 +44,26 @@ jobs:
             test-results/
           retention-days: 7
           if-no-files-found: ignore
+
+  # A job of its own: it takes far longer than the unit tests and must not delay
+  # their result. Fails below thresholds.break in stryker.config.mjs.
+  mutation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:mutation
+      # The report names every surviving mutant, so keep it for a failed gate too.
+      - name: Upload mutation report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutation-report
+          path: reports/mutation/
+          retention-days: 7
+          if-no-files-found: ignore
