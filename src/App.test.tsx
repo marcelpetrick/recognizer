@@ -60,7 +60,7 @@ describe('App', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /back to menu/i }))
     expect(
-      screen.getByRole('heading', { name: 'Recognizer' }),
+      screen.getByRole('button', { name: /start timed challenge/i }),
     ).toBeInTheDocument()
   })
 

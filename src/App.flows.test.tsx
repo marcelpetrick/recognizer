@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { act } from 'react'
 import { App } from './App'
 import { playFeedbackTone } from './feedback'
-import { storageKey } from './domain/storage'
+import { defaultGameData, storageKey } from './domain/storage'
+import type { Preferences } from './domain/types'
 
 vi.mock('./feedback', () => ({ playFeedbackTone: vi.fn() }))
 
@@ -24,12 +25,43 @@ function picks() {
   }
 }
 
+const startButton = () =>
+  screen.getByRole('button', { name: /start timed challenge/i })
+
+/** Only the menu can start a challenge; other screens share its heading. */
+function expectMenu() {
+  expect(startButton()).toBeInTheDocument()
+}
+
+function startGame() {
+  const view = render(<App />)
+  fireEvent.click(startButton())
+  return view
+}
+
+const storedData = () => JSON.parse(window.localStorage.getItem(storageKey)!)
+
+function storePreferences(changes: Partial<Preferences>) {
+  const data = defaultGameData()
+  window.localStorage.setItem(
+    storageKey,
+    JSON.stringify({
+      ...data,
+      preferences: { ...data.preferences, ...changes },
+    }),
+  )
+}
+
 function playToEnd() {
   for (let decision = 0; decision < 9; decision += 1) {
     fireEvent.click(picks().match)
     act(() => vi.advanceTimersByTime(240))
   }
 }
+
+beforeEach(() => {
+  vi.mocked(playFeedbackTone).mockClear()
+})
 
 afterEach(() => {
   vi.useRealTimers()
@@ -45,6 +77,7 @@ describe('App flows', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
     fireEvent.click(screen.getByLabelText('Enable feedback sounds'))
+    expect(document.documentElement.dataset.motion).toBe('full')
     fireEvent.click(screen.getByLabelText('Reduce animations'))
     expect(document.documentElement.dataset.motion).toBe('reduced')
     const stored = JSON.parse(window.localStorage.getItem(storageKey)!)
@@ -67,6 +100,14 @@ describe('App flows', () => {
     expect(screen.getByLabelText('Reduce animations')).not.toBeChecked()
     expect(window.localStorage.getItem(storageKey)).toBeNull()
 
+    // The next change is saved again, on top of the cleared defaults.
+    fireEvent.click(screen.getByLabelText('Enable feedback sounds'))
+    expect(storedData().preferences).toMatchObject({
+      playerName: '',
+      soundEnabled: true,
+      reducedMotion: false,
+    })
+
     fireEvent.click(screen.getByRole('button', { name: /back to menu/i }))
     expect(
       screen.getByRole('heading', { name: 'Recognizer' }),
@@ -85,40 +126,153 @@ describe('App flows', () => {
     ).toBeInTheDocument()
   })
 
-  it('plays tones with sound on, warns on a wrong pick, and offers the result actions', () => {
-    vi.useFakeTimers()
-    render(<App />)
-    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
-    fireEvent.click(screen.getByLabelText('Enable feedback sounds'))
-    fireEvent.click(screen.getByRole('button', { name: /back to menu/i }))
-    fireEvent.click(
-      screen.getByRole('button', { name: /start timed challenge/i }),
-    )
+  it('plays a matching tone for each pick with sound on', () => {
+    storePreferences({ soundEnabled: true })
+    startGame()
 
     fireEvent.click(picks().wrong)
-    expect(playFeedbackTone).toHaveBeenCalledWith('incorrect')
-    expect(screen.getByText(/not the shared symbol/i)).toBeInTheDocument()
-    act(() => vi.advanceTimersByTime(300))
+    expect(vi.mocked(playFeedbackTone).mock.calls).toEqual([['incorrect']])
+    fireEvent.click(picks().match)
+    expect(vi.mocked(playFeedbackTone).mock.calls).toEqual([
+      ['incorrect'],
+      ['correct'],
+    ])
+  })
 
+  it('stays silent for every pick with sound off', () => {
+    startGame()
+    fireEvent.click(picks().wrong)
+    fireEvent.click(picks().match)
+    expect(playFeedbackTone).not.toHaveBeenCalled()
+  })
+
+  it('warns after a wrong pick until the right one is found', () => {
+    startGame()
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    fireEvent.click(picks().wrong)
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /not the shared symbol/i,
+    )
+    fireEvent.click(picks().match)
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+  })
+
+  it('highlights the found symbol on both cards while they change', () => {
+    vi.useFakeTimers()
+    startGame()
+    const { match } = picks()
+    const name = match.getAttribute('aria-label')
+    const highlighted = () =>
+      ['Your current card', 'Next card'].map((label) =>
+        cardButtons(label)
+          .filter((button) => button.classList.contains('is-selected'))
+          .map((button) => button.getAttribute('aria-label')),
+      )
+
+    expect(highlighted()).toEqual([[], []])
+    fireEvent.click(match)
+    expect(highlighted()).toEqual([[name], [name]])
+    act(() => vi.advanceTimersByTime(240))
+    expect(highlighted()).toEqual([[], []])
+  })
+
+  it('keeps the clock running through wrong picks and card changes', () => {
+    vi.useFakeTimers()
+    startGame()
+    const clock = screen.getByLabelText('Elapsed time')
+    expect(clock).toHaveTextContent('00:00')
+
+    act(() => vi.advanceTimersByTime(3_000))
+    expect(clock).toHaveTextContent('00:03')
+    fireEvent.click(picks().wrong)
+    act(() => vi.advanceTimersByTime(3_000))
+    expect(clock).toHaveTextContent('00:06')
+    fireEvent.click(picks().match)
+    act(() => vi.advanceTimersByTime(60_000))
+    expect(clock).toHaveTextContent('01:06')
+  })
+
+  it('shows and stores the exact time of the finished run', () => {
+    vi.useFakeTimers()
+    storePreferences({ playerName: ' Mia ' })
+    startGame()
+    act(() => vi.advanceTimersByTime(1_010))
     playToEnd()
-    expect(playFeedbackTone).toHaveBeenCalledWith('correct')
-    expect(screen.getByText(/challenge complete/i)).toBeInTheDocument()
+
+    // 1010 ms of thinking plus nine card changes of 240 ms.
+    expect(screen.getByLabelText('Final time')).toHaveTextContent('00:03.17')
+    expect(screen.getByText('New personal best!')).toBeInTheDocument()
+    expect(screen.getByText('Rank #1 in this tier')).toBeInTheDocument()
+    expect(storedData().rankings[10]).toMatchObject([
+      { playerName: 'Mia', elapsedMs: 3_170, challengeSize: 10 },
+    ])
 
     fireEvent.click(screen.getByRole('button', { name: 'View rankings' }))
-    expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('1')
+    expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('00:03.17')
     fireEvent.click(screen.getByRole('button', { name: /back to menu/i }))
+    expectMenu()
+  })
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /start timed challenge/i }),
-    )
+  it('plays again from the start and ranks both runs', () => {
+    vi.useFakeTimers()
+    startGame()
     playToEnd()
     fireEvent.click(screen.getByRole('button', { name: 'Play again' }))
-    expect(screen.getByLabelText('Your current card')).toBeInTheDocument()
+    expect(screen.getByText('0 of 9 matches')).toBeInTheDocument()
+    expect(screen.getByLabelText('Elapsed time')).toHaveTextContent('00:00')
+
+    act(() => vi.advanceTimersByTime(1_000))
     playToEnd()
+    expect(screen.queryByText('New personal best!')).not.toBeInTheDocument()
+    expect(screen.getByText('Rank #2 in this tier')).toBeInTheDocument()
+    const { rankings, nextInsertionOrder } = storedData()
+    expect(rankings[10]).toMatchObject([
+      { elapsedMs: 2_160, insertionOrder: 0 },
+      { elapsedMs: 3_160, insertionOrder: 1 },
+    ])
+    expect(nextInsertionOrder).toBe(2)
+
     fireEvent.click(screen.getByRole('button', { name: 'Main menu' }))
-    expect(
-      screen.getByRole('heading', { name: 'Recognizer' }),
-    ).toBeInTheDocument()
+    expectMenu()
+  })
+
+  it('leaves no timer running outside a game', () => {
+    vi.useFakeTimers()
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    render(<App />)
+    expect(vi.getTimerCount()).toBe(0)
+
+    fireEvent.click(startButton())
+    expect(vi.getTimerCount()).toBe(1)
+    fireEvent.click(picks().match)
+    expect(vi.getTimerCount()).toBe(2)
+    fireEvent.click(screen.getByRole('button', { name: /leave game/i }))
+    expectMenu()
+    expect(vi.getTimerCount()).toBe(0)
+
+    fireEvent.click(startButton())
+    expect(screen.getByText('0 of 9 matches')).toBeInTheDocument()
+    playToEnd()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('arranges the same cards differently in another game', () => {
+    const random = vi.spyOn(Math, 'random')
+    const arrangement = (value: number) => {
+      random.mockReturnValue(value)
+      const { unmount } = startGame()
+      const buttons = cardButtons('Your current card')
+      const names = buttons.map((b) => b.getAttribute('aria-label')).sort()
+      const positions = buttons.map((b) => b.style.cssText)
+      unmount()
+      return { names, positions }
+    }
+    // Close enough to deal the same cards, but not the same layout seed.
+    const first = arrangement(0.501)
+    const second = arrangement(0.502)
+
+    expect(second.names).toEqual(first.names)
+    expect(second.positions).not.toEqual(first.positions)
   })
 
   it('ignores clicks while a card change is in progress', () => {
@@ -151,16 +305,13 @@ describe('App flows', () => {
     ).toBeInTheDocument()
   })
 
-  it('clears a pending card change when the app unmounts', () => {
+  it('clears the clock and a pending card change when the app unmounts', () => {
     vi.useFakeTimers()
-    const clear = vi.spyOn(window, 'clearTimeout')
-    const { unmount } = render(<App />)
-    fireEvent.click(
-      screen.getByRole('button', { name: /start timed challenge/i }),
-    )
+    const { unmount } = startGame()
     fireEvent.click(picks().match)
+    expect(vi.getTimerCount()).toBe(2)
     unmount()
-    expect(clear).toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
   })
 })
 
