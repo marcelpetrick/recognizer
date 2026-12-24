@@ -20,6 +20,7 @@ describe('wall-clock timer', () => {
   it('formats active and result durations consistently', () => {
     expect(formatDuration(63_456)).toBe('01:03')
     expect(formatDuration(63_456, true)).toBe('01:03.45')
+    expect(formatDuration(63_056, true)).toBe('01:03.05')
     expect(formatDuration(-1)).toBe('00:00')
   })
 })

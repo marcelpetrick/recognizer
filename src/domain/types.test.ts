@@ -1,4 +1,9 @@
-import { challengeSizes, isChallengeSize, matchingDecisionCount } from './types'
+import {
+  challengeSizes,
+  isChallengeSize,
+  isLanguage,
+  matchingDecisionCount,
+} from './types'
 
 describe('challenge sizes', () => {
   it('only allows the agreed total-card tiers', () => {
@@ -14,5 +19,15 @@ describe('challenge sizes', () => {
     expect(matchingDecisionCount(10)).toBe(9)
     expect(matchingDecisionCount(20)).toBe(19)
     expect(matchingDecisionCount(50)).toBe(49)
+  })
+})
+
+describe('languages', () => {
+  it.each(['en', 'hr', 'de'])('supports %s', (language) => {
+    expect(isLanguage(language)).toBe(true)
+  })
+
+  it.each(['fr', 'EN', '', undefined, null, 1])('rejects %j', (value) => {
+    expect(isLanguage(value)).toBe(false)
   })
 })

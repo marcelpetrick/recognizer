@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { canonicalDeck } from '../domain/deck'
+import { getSymbolMetadata } from '../domain/symbols'
 import { SymbolCard } from './SymbolCard'
 
 describe('SymbolCard', () => {
@@ -38,5 +39,30 @@ describe('SymbolCard', () => {
     screen
       .getAllByRole('button', { name: /select/i })
       .forEach((button) => expect(button).toBeDisabled())
+  })
+
+  it.each([
+    ['only the picked symbol', canonicalDeck[0].symbolIds[3], 1],
+    ['nothing before a pick', undefined, 0],
+  ])('highlights %s', (_name, selectedSymbolId, highlighted) => {
+    render(
+      <SymbolCard
+        card={canonicalDeck[0]}
+        label="Current card"
+        seed={1}
+        selectedSymbolId={selectedSymbolId}
+        onSelect={vi.fn()}
+      />,
+    )
+    const marked = screen
+      .getAllByRole('button')
+      .filter((button) => button.classList.contains('is-selected'))
+
+    expect(marked).toHaveLength(highlighted)
+    if (selectedSymbolId !== undefined) {
+      expect(marked[0]).toHaveAccessibleName(
+        `Select ${getSymbolMetadata(selectedSymbolId).label}`,
+      )
+    }
   })
 })

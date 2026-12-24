@@ -16,7 +16,7 @@ describe('ErrorBoundary', () => {
   })
 
   it('shows a recoverable fallback with a reload action when a child throws', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     const reload = vi.fn()
     vi.spyOn(window, 'location', 'get').mockReturnValue({
       ...window.location,
@@ -30,6 +30,13 @@ describe('ErrorBoundary', () => {
     )
 
     expect(screen.getByRole('alert')).toBeInTheDocument()
+    expect(log).toHaveBeenCalledWith(
+      'Recognizer crashed',
+      expect.objectContaining({ message: 'boom' }),
+      expect.objectContaining({
+        componentStack: expect.stringContaining('Bomb'),
+      }),
+    )
     fireEvent.click(screen.getByRole('button', { name: /reload/i }))
     expect(reload).toHaveBeenCalled()
   })
