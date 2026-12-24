@@ -25,6 +25,15 @@ describe('challenge selection', () => {
     expect(canonicalDeck.map((card) => card.id)).toEqual(before)
   })
 
+  it('keeps the random sequence of a seed stable, so that a reported layout can be replayed', () => {
+    const random = createSeededRandom(42)
+    const values = [random(), random(), random()]
+
+    expect(values[0]).toBeCloseTo(0.6011037519, 9)
+    expect(values[1]).toBeCloseTo(0.448290559, 9)
+    expect(values[2]).toBeCloseTo(0.8524657935, 9)
+  })
+
   it('returns a new shuffled array', () => {
     const cards = canonicalDeck.slice(0, 4)
     const shuffled = shuffleCards(cards, createSeededRandom(1))
