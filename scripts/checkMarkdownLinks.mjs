@@ -20,19 +20,22 @@ function findMarkdownFiles(directory) {
   })
 }
 
-const localLinkPattern = /!?\[[^\]]*\]\(([^)]+)\)/g
+// Matching from "](" rather than from "[" also finds the outer target of a
+// linked image, [![badge](url)](target), and leaves any link title out.
+const linkTargetPattern = /\]\(\s*(?:<([^>]*)>|([^)\s]+))/g
 const markdownFiles = findMarkdownFiles(process.cwd())
 const brokenLinks = []
 
 for (const file of markdownFiles) {
   const content = readFileSync(file, 'utf8')
-  for (const match of content.matchAll(localLinkPattern)) {
-    const target = match[1].split('#')[0]
+  for (const match of content.matchAll(linkTargetPattern)) {
+    const link = match[1] ?? match[2]
+    const target = link.split('#')[0]
     if (!target || /^(?:https?:|mailto:|#)/.test(target)) {
       continue
     }
     if (!existsSync(resolve(dirname(file), target))) {
-      brokenLinks.push(`${file} -> ${match[1]}`)
+      brokenLinks.push(`${file} -> ${link}`)
     }
   }
 }
