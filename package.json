@@ -1,7 +1,7 @@
 {
   "name": "recognizer-game",
   "private": true,
-  "version": "0.4.37",
+  "version": "0.4.38",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
@@ -55,6 +55,9 @@
   },
   "overrides": {
     "glob": "14.0.9",
-    "qs": "6.17.2"
+    "qs": "6.17.2",
+    "@stryker-mutator/core": {
+      "minimatch": "11.0.12"
+    }
   }
 }
