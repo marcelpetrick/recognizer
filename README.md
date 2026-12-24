@@ -11,7 +11,7 @@
 
 Recognizer Game is a browser-based, single-player concentration game. Two cards are shown at a time, and every pair of cards has exactly one symbol in common. The player finds that symbol as quickly as possible while a continuously running timer counts the elapsed time. The interface is available in English, Croatian, and German.
 
-**Play it live: [https://marcelpetrick.github.io/recognizer/](https://marcelpetrick.github.io/recognizer/)** (deployed via [GitHub Pages](https://github.com/marcelpetrick/recognizer/deployments/github-pages))
+**Play it live: [https://marcelpetrick.github.io/recognizer/](https://marcelpetrick.github.io/recognizer/)** (deployed to GitHub Pages by the [deploy workflow](https://github.com/marcelpetrick/recognizer/actions/workflows/deploy-pages.yml))
 
 This document is the product specification for the MVP. It consolidates the original game discussion, the written requirements, and the stakeholder clarifications. Where earlier notes conflict with the decisions below, this document is authoritative.
 
