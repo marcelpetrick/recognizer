@@ -318,7 +318,7 @@ See [C4_architecture.md](./documents/C4_architecture.md) for the full C4 documen
 
 ## Running and verifying the game
 
-Install the locked dependencies and run the browser development server:
+You need Node.js in a version allowed by `engines` in `package.json`. Install the locked dependencies and run the browser development server:
 
 ```bash
 npm ci
@@ -337,7 +337,7 @@ npm run build
 npm run test:e2e
 ```
 
-The Playwright suite builds the production bundle and tests it through `vite preview`, so the end-to-end runs exercise the real deployable artifact, including the service worker.
+Before the first end-to-end run, install the browser it uses with `npx playwright install chromium` (both the desktop and the mobile project run on Chromium). The Playwright suite builds the production bundle and tests it through `vite preview`, so the end-to-end runs exercise the real deployable artifact, including the service worker.
 
 Run every check through the local pipeline:
 
@@ -361,9 +361,9 @@ flowchart LR
 
 ### Continuous integration and deployment
 
-The same stages run automatically on GitHub Actions (`.github/workflows/ci.yml`) for every push to `master` and every pull request; a failing run uploads the Playwright report and traces as an artifact. A second workflow (`.github/workflows/deploy-pages.yml`) builds the app with the GitHub Pages base path and publishes it to the live URL above on every push to `master`.
+The same stages run automatically on GitHub Actions (`.github/workflows/ci.yml`) for every push to `master` and every pull request; a failing run uploads the Playwright report and traces as an artifact. A second workflow (`.github/workflows/deploy-pages.yml`) builds the app with the GitHub Pages base path, runs the unit tests, and publishes the site to the live URL above on every push to `master` (it can also be started by hand). The published site includes the measured line and branch coverage that the README badges read.
 
-Three workflows guard dependencies and code. Dependabot checks npm packages and workflow actions weekly. `.github/workflows/dependency-review.yml` blocks a pull request that pulls in a high-severity advisory or a licence incompatible with GPLv3. `.github/workflows/codeql.yml` runs CodeQL static analysis on every push, every pull request, and weekly, so new queries still reach `master` during quiet periods.
+Dependabot and two more workflows guard dependencies and code. Dependabot checks npm packages and workflow actions weekly. `.github/workflows/dependency-review.yml` blocks a pull request that adds a dependency with a high-severity advisory or an AGPL licence. `.github/workflows/codeql.yml` runs CodeQL static analysis on every push to `master`, every pull request, and weekly, so new queries still reach `master` during quiet periods.
 
 The production build includes a web app manifest and service worker. Once the app has loaded successfully, the browser can offer installation and serves the cached application shell and game assets while offline. Local rankings are browser storage, not part of the service-worker cache.
 
