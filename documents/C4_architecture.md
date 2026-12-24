@@ -121,7 +121,7 @@ Notes:
 
 - The deck is generated from the finite projective plane of order 7 (`src/domain/deck.ts`): 57 cards, 8 symbols each, every pair of cards shares exactly one symbol. Tests assert every invariant over all card pairs.
 - `RunTimer` values come from the monotonic `performance.now()`; only `RankingEntry.completedAt` is a wall-clock date.
-- `storage.ts` validates untrusted JSON under the key `recognizer-game:v1` (the key stays fixed; the schema version is inside the payload). It migrates v1 data (v2 added `language`) and repairs an invalid language. A payload that fails any other check is replaced by the defaults.
+- `storage.ts` validates untrusted JSON under the key `recognizer-game:v1` (the key stays fixed; the schema version is inside the payload). It migrates v1 data (v2 added `language`) and repairs an invalid language. It drops ranking entries filed under the wrong tier and re-sorts and trims each tier; a payload that fails validation is replaced by the defaults.
 
 ## Runtime view — one correct selection
 
