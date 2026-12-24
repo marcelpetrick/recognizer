@@ -14,6 +14,8 @@ C4Context
   System_Ext(pages, "GitHub Pages", "Serves the built static assets over HTTPS")
   Rel(player, recognizer, "Plays, configures, views rankings", "Browser")
   Rel(recognizer, pages, "Is delivered by", "HTTPS, first load and asset updates")
+  UpdateRelStyle(player, recognizer, $offsetX="-90", $offsetY="-110")
+  UpdateRelStyle(recognizer, pages, $offsetX="10", $offsetY="0")
 ```
 
 ## Level 2 — Containers
@@ -32,6 +34,8 @@ C4Container
   Rel(spa, storage, "Loads, validates, migrates, saves", "JSON")
   Rel(sw, pages, "Fetches and caches assets", "HTTPS")
   Rel(spa, sw, "Registers", "virtual:pwa-register")
+  UpdateRelStyle(player, spa, $offsetX="10", $offsetY="-30")
+  UpdateRelStyle(spa, sw, $offsetX="-40", $offsetY="80")
 ```
 
 ## Level 3 — Components (inside the SPA)
