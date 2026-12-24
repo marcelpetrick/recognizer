@@ -27,7 +27,7 @@ C4Container
   System_Boundary(recognizer, "Recognizer PWA") {
     Container(spa, "Single-Page Application", "React 19, TypeScript, Vite", "All screens, game rules, timing, rankings, and i18n")
     Container(sw, "Service Worker", "Workbox via vite-plugin-pwa", "Precaches the app shell and assets for offline play and installs updates")
-    ContainerDb(storage, "Browser Local Storage", "Versioned JSON (schema v2)", "Preferences (name, language, sound, motion, tier) and tiered rankings; validated and migrated on load")
+    ContainerDb(storage, "Browser Local Storage", "Versioned JSON (schema v2)", "Preferences (name, language, sound, motion, tier) and tiered rankings; validated, repaired and migrated on load; unreadable payloads kept under backup keys")
   }
   System_Ext(pages, "GitHub Pages")
   Rel(player, spa, "Uses")
@@ -121,7 +121,7 @@ Notes:
 
 - The deck is generated from the finite projective plane of order 7 (`src/domain/deck.ts`): 57 cards, 8 symbols each, every pair of cards shares exactly one symbol. Tests assert every invariant over all card pairs.
 - `RunTimer` values come from the monotonic `performance.now()`; only `RankingEntry.completedAt` is a wall-clock date.
-- `storage.ts` validates untrusted JSON under the key `recognizer-game:v1` (the key stays fixed; the schema version is inside the payload). It migrates v1 data (v2 added `language`) and repairs an invalid language. It drops ranking entries filed under the wrong tier and re-sorts and trims each tier; a payload that fails validation is replaced by the defaults.
+- `storage.ts` validates untrusted JSON under the key `recognizer-game:v1` (the key stays fixed; the schema version is inside the payload). It migrates v1 data (v2 added `language`), resets each invalid setting, drops each invalid ranking entry, files the remaining entries under their own tier, and re-sorts and trims each tier. A payload it cannot interpret is copied to `recognizer-game:v1:backup-<n>` before the first save; if that fails, nothing is written.
 
 ## Runtime view — one correct selection
 
