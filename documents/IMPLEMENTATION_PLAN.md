@@ -2,6 +2,16 @@
 
 This plan delivers the MVP in small, reviewable commits. Each implementation commit should do one coherent job, include or update relevant tests, pass the repository checks, and leave the application runnable. Commit messages below are proposals and may be adjusted to match the final repository conventions.
 
+## Status
+
+This is the original delivery plan; the steps below are kept as written. The application has since been built, and it differs from the plan in these points:
+
+- Symbols are Lucide vector icons, not a generated icon library; there is no asset-generation record or contact sheet.
+- The game screen offers a confirmed leave, but no separate restart control.
+- The end-to-end tests use no deterministic test hooks.
+
+[C4_architecture.md](./C4_architecture.md) describes the current structure.
+
 ## Technical baseline
 
 - TypeScript, React, and Vite
