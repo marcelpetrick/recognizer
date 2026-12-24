@@ -39,7 +39,8 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
-    exclude: ['e2e/**', 'node_modules/**', 'dist/**'],
+    // An aborted mutation run leaves a copy of the tests in .stryker-tmp.
+    exclude: ['e2e/**', 'node_modules/**', 'dist/**', '.stryker-tmp/**'],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],

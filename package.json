@@ -1,7 +1,7 @@
 {
   "name": "recognizer-game",
   "private": true,
-  "version": "0.4.32",
+  "version": "0.4.33",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
@@ -15,6 +15,7 @@
     "typecheck": "tsc -b",
     "test": "vitest run --coverage",
     "test:watch": "vitest",
+    "test:mutation": "stryker run",
     "test:e2e": "playwright test",
     "pipeline": "./localPipeline.sh"
   },
