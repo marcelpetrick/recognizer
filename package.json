@@ -1,7 +1,7 @@
 {
   "name": "recognizer-game",
   "private": true,
-  "version": "0.4.51",
+  "version": "0.4.52",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
@@ -20,7 +20,7 @@
     "pipeline": "./localPipeline.sh"
   },
   "engines": {
-    "node": "^20.19.0 || >=22.12.0"
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
   "dependencies": {
     "lucide-react": "1.96.0",

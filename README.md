@@ -319,7 +319,7 @@ See [C4_architecture.md](./documents/C4_architecture.md) for the full C4 documen
 
 ## Running and verifying the game
 
-You need Node.js in a version allowed by `engines` in `package.json`. Install the locked dependencies and run the browser development server:
+You need Node.js 22.22.2 or later in the 22 line, 24.15.0 or later in the 24 line, or 26 and newer (`engines` in `package.json`). Install the locked dependencies and run the browser development server:
 
 ```bash
 npm ci
