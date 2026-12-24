@@ -367,7 +367,7 @@ Dependabot and two more workflows guard dependencies and code. Dependabot checks
 
 The production build includes a web app manifest and service worker. Once the app has loaded successfully, the browser can offer installation and serves the cached application shell and game assets while offline. Local rankings are browser storage, not part of the service-worker cache.
 
-The rendered symbol system uses a fixed, catalog-complete vector mapping: every symbol has a stable silhouette, one defined primary color, and a dark outline. The catalog and its rendering coverage are automatically tested. See [REVIEW_AND_WORKFLOW.md](./documents/REVIEW_AND_WORKFLOW.md) for the architecture review, corrective priorities, and Mermaid workflows.
+The rendered symbol system uses a fixed, catalog-complete mapping to vector icons from the Lucide library (`src/components/symbolIcons.ts`): every symbol has a stable silhouette, one defined primary color, and a dark outline. The catalog and its rendering coverage are automatically tested. See [REVIEW_AND_WORKFLOW.md](./documents/REVIEW_AND_WORKFLOW.md) for the architecture review, corrective priorities, and Mermaid workflows.
 
 ## MVP scope
 

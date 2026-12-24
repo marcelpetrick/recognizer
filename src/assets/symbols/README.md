@@ -1,5 +1,5 @@
 # Symbol artwork
 
-This folder contains the canonical runtime artwork for Recognizer symbols.
+The running app does not load any file from this folder. Symbols are rendered as vector icons from the Lucide library through the fixed mapping in [`symbolIcons.ts`](../../components/symbolIcons.ts), filled with the catalog colour from [`symbols.ts`](../../domain/symbols.ts) and drawn with a dark outline, so every device shows the same silhouette and colour.
 
-Artwork uses a bold clip-art treatment: thick black outline, one dominant color, no text, and generous transparent padding. Each symbol keeps the same source artwork wherever it appears. During the prototype, symbols render through a fixed vector mapping so every device receives the same silhouette and catalog color. The bird illustration remains available for later art-direction comparison.
+`bird.png` is a single illustration kept for later art-direction comparison. Artwork made for this folder follows the clip-art direction in the [README](../../../README.md#symbol-library-and-art-direction): thick black outline, one dominant colour, no text, and generous transparent padding.
