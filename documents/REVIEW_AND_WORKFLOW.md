@@ -27,11 +27,11 @@ stateDiagram-v2
   Menu --> Help: open help
   Help --> Menu: return
   Menu --> Preparing: start selected tier
-  Preparing --> Active: cards, layouts, assets ready; timer starts
+  Preparing --> Active: cards, layouts, assets ready, timer starts
   Active --> Active: wrong symbol / show non-blocking warning
   Active --> Transitioning: shared symbol selected
   Transitioning --> Active: next pair available
-  Transitioning --> Completed: final pair resolved; timer freezes
+  Transitioning --> Completed: final pair resolved, timer freezes
   Completed --> Results: result is persisted and ranked
   Results --> Preparing: replay
   Results --> Menu: return
