@@ -64,22 +64,23 @@ Add or retain exhaustive tests for the deck invariants. Never hand-edit card mem
 - Keep each commit focused on one coherent behavior and include its tests in the same commit.
 - Use Conventional Commit-style messages with the `recognizer` scope where practical, for example `feat(recognizer): add monotonic run timer`.
 - Do not mix broad formatting, refactoring, generated assets, and feature behavior in a single commit.
-- Preserve unrelated user changes. This directory lives inside a larger repository; stage and commit only paths intended for this project.
+- Preserve unrelated user changes; stage and commit only the paths that belong to the change.
 - Never use destructive Git commands to discard work. Do not amend or rewrite existing commits unless explicitly asked.
 - Do not commit dependency caches, build output, browser reports, editor state, secrets, or local debug artifacts.
 
 ## Verification
 
-Once the application scaffold exists, run the project-provided scripts for:
+Run the project-provided scripts for:
 
 1. formatting check;
-2. lint;
-3. type checking;
-4. unit and component tests;
-5. production build;
-6. relevant Playwright journeys for user-facing flows.
+2. Markdown link check;
+3. lint;
+4. type checking;
+5. unit and component tests;
+6. production build;
+7. relevant Playwright journeys for user-facing flows.
 
-Use the actual scripts declared in `package.json`; do not assume command names. During early documentation-only work, run `git diff --check` and inspect the staged paths.
+Use the actual scripts declared in `package.json`; do not assume command names. For every change, also run `git diff --check` and inspect the staged paths.
 
 Tests should cover at minimum:
 
