@@ -74,7 +74,7 @@ sequenceDiagram
     U->>R: Finish short transition
     R-->>U: Advance to next pair
   else Correct, final
-    R-->>T: Freeze elapsed wall-clock time
+    R-->>T: Freeze elapsed monotonic time
     T-->>U: Completion time
     U->>S: Validate, insert, and persist result
     S-->>U: Tier rank and personal-best status

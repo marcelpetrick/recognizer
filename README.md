@@ -304,7 +304,7 @@ flowchart TD
   Challenge --> Run[Game run with stable card-layout seeds]
   Run --> Cards[Two responsive symbol cards]
   Cards --> State[Pure game state transitions]
-  State --> Timer[Wall-clock timer]
+  State --> Timer[Monotonic run timer]
   State --> Results[Completed result]
   Timer --> Results
   Results --> Rankings[Tier-specific rankings and personal best]

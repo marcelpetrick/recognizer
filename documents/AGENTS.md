@@ -62,7 +62,7 @@ Add or retain exhaustive tests for the deck invariants. Never hand-edit card mem
 
 - Follow the atomic sequence in `IMPLEMENTATION_PLAN.md` unless there is a concrete reason to reorder it.
 - Keep each commit focused on one coherent behavior and include its tests in the same commit.
-- Use Conventional Commit-style messages with the `recognizer` scope where practical, for example `feat(recognizer): add wall-clock timer`.
+- Use Conventional Commit-style messages with the `recognizer` scope where practical, for example `feat(recognizer): add monotonic run timer`.
 - Do not mix broad formatting, refactoring, generated assets, and feature behavior in a single commit.
 - Preserve unrelated user changes. This directory lives inside a larger repository; stage and commit only paths intended for this project.
 - Never use destructive Git commands to discard work. Do not amend or rewrite existing commits unless explicitly asked.
