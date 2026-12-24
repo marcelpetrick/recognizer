@@ -144,20 +144,46 @@ export function parseGameData(value: unknown): StoredGameData | undefined {
   }
 }
 
+function parseStored(raw: string): StoredGameData | undefined {
+  try {
+    return parseGameData(JSON.parse(raw))
+  } catch {
+    return undefined
+  }
+}
+
+const backupKey = (index: number) => `${storageKey}:backup-${index}`
+
+/** Copies an unreadable payload to the first free backup key. */
+function backUpUnreadable(storage: StorageLike): void {
+  const raw = storage.getItem(storageKey)
+  if (!raw || parseStored(raw)) {
+    return
+  }
+  let index = 1
+  while (storage.getItem(backupKey(index)) !== null) {
+    index += 1
+  }
+  storage.setItem(backupKey(index), raw)
+}
+
 export function loadGameData(storage?: StorageLike): StoredGameData {
   if (!storage) {
     return defaultGameData()
   }
   try {
     const raw = storage.getItem(storageKey)
-    return raw
-      ? (parseGameData(JSON.parse(raw)) ?? defaultGameData())
-      : defaultGameData()
+    return (raw && parseStored(raw)) || defaultGameData()
   } catch {
     return defaultGameData()
   }
 }
 
+/**
+ * Never overwrites a payload it cannot interpret (invalid JSON or a newer
+ * version) without a backup: if the stored value cannot be read or backed up,
+ * nothing is written and the result is false.
+ */
 export function saveGameData(
   storage: StorageLike | undefined,
   data: StoredGameData,
@@ -166,6 +192,7 @@ export function saveGameData(
     return false
   }
   try {
+    backUpUnreadable(storage)
     storage.setItem(storageKey, JSON.stringify(data))
     return true
   } catch {
@@ -173,12 +200,20 @@ export function saveGameData(
   }
 }
 
+/** Removes the game data and every backup, which also holds player names. */
 export function clearGameData(storage?: StorageLike): boolean {
   if (!storage) {
     return false
   }
   try {
     storage.removeItem(storageKey)
+    for (
+      let index = 1;
+      storage.getItem(backupKey(index)) !== null;
+      index += 1
+    ) {
+      storage.removeItem(backupKey(index))
+    }
     return true
   } catch {
     return false

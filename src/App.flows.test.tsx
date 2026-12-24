@@ -163,3 +163,42 @@ describe('App flows', () => {
     expect(clear).toHaveBeenCalled()
   })
 })
+
+describe('starting with damaged stored data', () => {
+  const entry = {
+    id: 'a',
+    playerName: 'Mia',
+    challengeSize: 10,
+    elapsedMs: 4200,
+    completedAt: 1000,
+    insertionOrder: 0,
+  }
+
+  it('keeps the rankings when one setting is invalid', () => {
+    window.localStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        version: 2,
+        preferences: { playerName: 'Mia', soundEnabled: 'yes' },
+        rankings: { 10: [entry], 20: [], 50: [] },
+        nextInsertionOrder: 1,
+      }),
+    )
+    render(<App />)
+
+    const stored = JSON.parse(window.localStorage.getItem(storageKey)!)
+    expect(stored.rankings[10]).toEqual([entry])
+    expect(stored.preferences).toMatchObject({
+      playerName: 'Mia',
+      soundEnabled: false,
+    })
+  })
+
+  it('keeps a copy of data it cannot interpret', () => {
+    const newer = JSON.stringify({ version: 3, rankings: { 10: [entry] } })
+    window.localStorage.setItem(storageKey, newer)
+    render(<App />)
+
+    expect(Object.values({ ...window.localStorage })).toContain(newer)
+  })
+})

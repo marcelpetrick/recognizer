@@ -304,3 +304,69 @@ describe('storage failures', () => {
     expect(loadGameData(storage)).toEqual(defaultGameData())
   })
 })
+
+describe('unreadable stored data', () => {
+  const invalidJson = '{"version":2,"rankings":{"10":['
+  const newer = JSON.stringify({ ...defaultGameData(), version: 3 })
+
+  it.each([
+    ['invalid JSON', invalidJson],
+    ['a newer version', newer],
+  ])('backs up %s before saving over it', (_name, raw) => {
+    const storage = createMemoryStorage()
+    storage.setItem(storageKey, raw)
+
+    expect(loadGameData(storage)).toEqual(defaultGameData())
+    expect(saveGameData(storage, defaultGameData())).toBe(true)
+    expect(saveGameData(storage, defaultGameData())).toBe(true)
+
+    expect(storage.getItem(`${storageKey}:backup-1`)).toBe(raw)
+    expect(loadGameData(storage)).toEqual(defaultGameData())
+    expect(storage.length).toBe(2)
+  })
+
+  it('keeps earlier backups and clears all of them with the game data', () => {
+    const storage = createMemoryStorage()
+    for (const raw of [invalidJson, newer]) {
+      storage.setItem(storageKey, raw)
+      saveGameData(storage, defaultGameData())
+    }
+    expect(storage.getItem(`${storageKey}:backup-1`)).toBe(invalidJson)
+    expect(storage.getItem(`${storageKey}:backup-2`)).toBe(newer)
+
+    expect(clearGameData(storage)).toBe(true)
+    expect(storage.length).toBe(0)
+  })
+
+  it('does not overwrite the original when the backup fails', () => {
+    const storage = createMemoryStorage()
+    storage.setItem(storageKey, invalidJson)
+    const full: StorageLike = {
+      getItem: (key) => storage.getItem(key),
+      setItem: (key, value) => {
+        if (key !== storageKey) {
+          throw new Error('quota')
+        }
+        storage.setItem(key, value)
+      },
+      removeItem: (key) => storage.removeItem(key),
+    }
+
+    expect(saveGameData(full, defaultGameData())).toBe(false)
+    expect(storage.getItem(storageKey)).toBe(invalidJson)
+  })
+
+  it('does not overwrite data it cannot read', () => {
+    const setItem = vi.fn()
+    const unreadable: StorageLike = {
+      getItem: () => {
+        throw new Error('denied')
+      },
+      setItem,
+      removeItem: vi.fn(),
+    }
+
+    expect(saveGameData(unreadable, defaultGameData())).toBe(false)
+    expect(setItem).not.toHaveBeenCalled()
+  })
+})
