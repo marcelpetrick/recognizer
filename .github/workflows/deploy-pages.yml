@@ -19,7 +19,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -30,9 +30,12 @@ jobs:
       - run: npm run build
         env:
           PUBLIC_BASE_PATH: /recognizer/
-      # Measure coverage for the README badges; the files ship inside the site under badges/.
+      # Measure coverage and the mutation score for the README badges; the files ship inside the
+      # site under badges/. The mutation run delays the deployment, but the badge then always
+      # shows the deployed commit, without waiting for the CI workflow or reading its artifacts.
       - run: npm test
-      - run: node scripts/coverageBadges.mjs coverage/coverage-summary.json dist/badges
+      - run: npm run test:mutation
+      - run: node scripts/coverageBadges.mjs coverage/coverage-summary.json dist/badges reports/mutation/mutation.json
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

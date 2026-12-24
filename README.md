@@ -5,6 +5,7 @@
 [![Deploy to GitHub Pages](https://github.com/marcelpetrick/recognizer/actions/workflows/deploy-pages.yml/badge.svg?branch=master)](https://marcelpetrick.github.io/recognizer/)
 [![Line coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fmarcelpetrick.github.io%2Frecognizer%2Fbadges%2Fcoverage-lines.json)](https://github.com/marcelpetrick/recognizer/actions/workflows/deploy-pages.yml)
 [![Branch coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fmarcelpetrick.github.io%2Frecognizer%2Fbadges%2Fcoverage-branches.json)](https://github.com/marcelpetrick/recognizer/actions/workflows/deploy-pages.yml)
+[![Mutation score](https://img.shields.io/endpoint?url=https%3A%2F%2Fmarcelpetrick.github.io%2Frecognizer%2Fbadges%2Fmutation-score.json)](https://github.com/marcelpetrick/recognizer/actions/workflows/deploy-pages.yml)
 [![Latest release](https://img.shields.io/github/v/release/marcelpetrick/recognizer?sort=semver)](https://github.com/marcelpetrick/recognizer/releases/latest)
 [![License: GPL v3 or later](https://img.shields.io/badge/license-GPLv3%20or%20later-blue.svg)](./LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178c6.svg)](https://www.typescriptlang.org/)
