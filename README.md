@@ -294,7 +294,7 @@ The symbol-matching interaction is primarily visual. Full nonvisual gameplay is 
 
 ## Languages
 
-The interface is fully translated into English, Croatian, and German. The main menu offers an EN / HR / DE switcher; changing the language re-renders the whole interface immediately, updates the document `lang` attribute (so screen readers and hyphenation follow), and persists the choice with the other preferences. User-facing strings live in a typed translation table, so a missing translation in any language is a compile-time error, and plural forms follow each language's real grammar rules. Long translated words hyphenate instead of overflowing the layout; automated tests check this per language for the menu and help.
+All visible interface text is translated into English, Croatian, and German. The main menu offers an EN / HR / DE switcher; changing the language re-renders the whole interface immediately, updates the document `lang` attribute (so screen readers and hyphenation follow), and persists the choice with the other preferences. User-facing strings live in a typed translation table, so a missing translation in any language is a compile-time error, and plural forms follow each language's real grammar rules. Long translated words hyphenate instead of overflowing the layout; automated tests check this per language for the menu and help.
 
 Two texts are not in the table. The accessible names of the symbol buttons are English in every language; translating them is [not built yet](#specified-but-not-built-yet). The screen shown after a crash deliberately has one fixed text in all three languages, so that it cannot fail with the rest of the app.
 
