@@ -12,7 +12,7 @@ export function finishTimer(timer: RunTimer, now: number): RunTimer {
 }
 
 export function elapsedMilliseconds(timer: RunTimer, now: number): number {
-  return Math.max(0, (timer.finishedAt ?? now) - timer.startedAt)
+  return Math.max(0, Math.floor((timer.finishedAt ?? now) - timer.startedAt))
 }
 
 export function formatDuration(

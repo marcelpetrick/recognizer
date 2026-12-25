@@ -11,6 +11,11 @@ describe('wall-clock timer', () => {
     expect(elapsedMilliseconds(timer, 64_456)).toBe(63_456)
   })
 
+  it('counts whole milliseconds although the browser clock has fractions', () => {
+    const timer = finishTimer(startTimer(1_000.25), 3_456.75)
+    expect(elapsedMilliseconds(timer, 99_999)).toBe(2_456)
+  })
+
   it('freezes at the first finish timestamp', () => {
     const timer = finishTimer(startTimer(1_000), 3_456)
     expect(elapsedMilliseconds(timer, 99_999)).toBe(2_456)

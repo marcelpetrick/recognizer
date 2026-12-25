@@ -245,7 +245,7 @@ The timer must measure continuously elapsed real time from the moment the first 
 
 The game never pauses the timer, not for tab changes, window minimization, orientation changes, or loss of focus. The implementation derives the display from a monotonic clock (`performance.now()`) rather than counting render intervals or reading the wall clock, so background throttling cannot make a run appear faster and a system clock adjustment mid-run cannot corrupt or shorten the recorded time. Only the completion date stored with a ranking entry uses the wall clock.
 
-The active display shows minutes and seconds; the result and ranking views also show hundredths of a second. Stored results should use integer milliseconds, but the rounding is [not built yet](#specified-but-not-built-yet).
+The active display shows minutes and seconds; the result and ranking views also show hundredths of a second. Results are measured and stored in whole milliseconds.
 
 There is no pause function in the MVP because the stakeholder decision is that the timer never stops during an active run.
 
@@ -437,7 +437,6 @@ These requirements still stand, but the game does not meet them today:
 - **Active game:** a graphical progress indicator, the number of remaining decisions, and a restart control with confirmation.
 - **Final time:** freezing it at the final correct selection. Today it includes the 240 ms card transition after it.
 - **Device sleep:** a timer that keeps counting in every browser.
-- **Stored times:** whole milliseconds. Today they are stored with fractions.
 - **Incorrect selection:** a warning that disappears by itself, and a visual response on the selected icon.
 - **Rankings:** the date of each result. It is stored but not shown.
 - **Help:** a visual example, and explanations of challenge sizes, rankings, randomized layouts, and leaving or restarting.
