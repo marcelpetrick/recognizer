@@ -8,11 +8,12 @@ This is the original delivery plan; the steps below are kept as written. The app
 
 - Symbols are Lucide vector icons, not a generated icon library; there is no asset-generation record or contact sheet.
 - The game screen offers a confirmed leave, but no separate restart control.
+- The help is text only, without the visual example of step 11.
 - The run timer is monotonic rather than wall-clock based.
 - Card layouts use fixed slots with small random offsets instead of bounded placement attempts with a fallback.
 - The end-to-end tests cover fewer journeys than step 17 lists and use no deterministic test hooks.
 
-[C4_architecture.md](./C4_architecture.md) describes the current structure.
+[C4_architecture.md](./C4_architecture.md) describes the current structure. The README lists the requirements that are [specified but not built yet](../README.md#specified-but-not-built-yet).
 
 ## Technical baseline
 
