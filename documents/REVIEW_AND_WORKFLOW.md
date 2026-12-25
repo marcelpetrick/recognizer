@@ -46,7 +46,7 @@ stateDiagram-v2
   Abandoned --> Menu
 ```
 
-`Preparing` and `Abandoned` are steps, not states the player can see. Starting a run selects the cards and starts the timer in one go. Leaving drops the run; the app does not set the phase `abandoned`, which exists in `src/domain/game.ts` only.
+`Preparing` and `Abandoned` are steps, not states the player can see. Starting a run selects the cards and starts the timer in one go. Leaving drops the run; the app does not set the phase `abandoned`, which only the domain code in `src/domain/` defines.
 
 ## Data workflow
 
