@@ -15,7 +15,7 @@ Binding workflow rules for AI agents and contributors working in this repository
 Run the affected checks and keep them green; before finishing a task, run the full pipeline:
 
 ```bash
-./localPipeline.sh        # format, doc links, lint, typecheck, unit tests, build, e2e
+./localPipeline.sh        # format, doc links, lint, typecheck, unit tests, build, SBOM, e2e
 ```
 
 - `npm test` measures coverage and fails below 99 % lines, branches, statements and functions (`vite.config.ts`). Mark a branch that cannot be reached with `/* v8 ignore … -- reason */` only, never to hide untested code.

@@ -24,7 +24,8 @@ Run the Recognizer local quality pipeline:
   5. Run TypeScript type checking
   6. Run Vitest unit and component tests with the 99 % coverage gate
   7. Build the production Progressive Web App
-  8. Run Playwright desktop/mobile browser and accessibility tests
+  8. Generate and verify the SBOM in SPDX and CycloneDX format
+  9. Run Playwright desktop/mobile browser and accessibility tests
 
 Options:
   --install            Run npm ci before the checks.
@@ -156,6 +157,7 @@ main() {
   run_stage typecheck npm run typecheck || true
   run_stage unit-tests npm test || true
   run_stage build npm run build || true
+  run_stage sbom npm run sbom || true
 
   if [[ "${RUN_E2E}" == true ]]; then
     run_stage browser-tests npm run test:e2e || true

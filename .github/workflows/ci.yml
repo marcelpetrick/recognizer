@@ -30,6 +30,16 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # The same script makes the release SBOM (release-sbom.yml), so a broken one
+      # shows up here and not at the release.
+      - run: npm run sbom
+      - name: Upload SBOM
+        uses: actions/upload-artifact@v7
+        with:
+          name: sbom
+          path: sbom/
+          retention-days: 7
+          if-no-files-found: error
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       # playwright.config.ts keeps a trace for every failed test; without this
