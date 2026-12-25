@@ -177,6 +177,8 @@ The first version will use conservative, human-readable layout limits. Exact siz
 
 ### Main menu
 
+![Main menu with the language switcher, the name field, the three challenge sizes, the start button, and the buttons to the other screens.](./media/menu.png)
+
 The menu contains:
 
 - game title and short timed-challenge description;
