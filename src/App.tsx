@@ -176,6 +176,13 @@ export function App() {
       playFeedbackTone('correct')
     }
     setSelectedSymbolId(symbolId)
+    // The run ends with the final correct selection, not with the card
+    // transition after it, so the time freezes here.
+    const isFinalSelection = completedDecisionCount(run) + 1 === decisionCount
+    const activeTimer = isFinalSelection
+      ? finishTimer(timer, performance.now())
+      : timer
+    setTimer(activeTimer)
     const activeSessionId = sessionId.current
     transitionTimeoutId.current = window.setTimeout(() => {
       /* v8 ignore if -- defensive: every session change also clears this timeout */
@@ -188,9 +195,6 @@ export function App() {
       setSelectedSymbolId(undefined)
 
       if (nextRun.phase === 'completed') {
-        const finishedTimer = finishTimer(timer, performance.now())
-        /* v8 ignore next -- finishTimer always sets finishedAt; the fallback only satisfies the type */
-        const finishedAt = finishedTimer.finishedAt ?? performance.now()
         const result = {
           id: crypto.randomUUID(),
           // Store the raw name, not a localized placeholder: this is
@@ -198,7 +202,7 @@ export function App() {
           // language than the one active when the run finished.
           playerName: playerName.trim(),
           challengeSize,
-          elapsedMs: elapsedMilliseconds(finishedTimer, finishedAt),
+          elapsedMs: elapsedMilliseconds(activeTimer, performance.now()),
           // completedAt is a real-world timestamp for the stored ranking
           // record, unlike the monotonic clock used for run timing.
           completedAt: Date.now(),
@@ -219,8 +223,6 @@ export function App() {
           personalBest,
           retained: inserted.retained,
         })
-        setTimer(finishedTimer)
-        setNow(finishedAt)
         setView('results')
       }
       transitionTimeoutId.current = null

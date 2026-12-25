@@ -241,7 +241,7 @@ Restarting during a run is [not built yet](#specified-but-not-built-yet). It mus
 
 ## Timer behavior
 
-The timer must measure continuously elapsed real time from the moment the first playable pair appears until the final correct selection. Two details are [not built yet](#specified-but-not-built-yet): the recorded time still includes the 240 ms card transition after the final selection, and outside Windows the browser clock [may stand still while the device sleeps](https://developer.mozilla.org/en-US/docs/Web/API/Performance/now#ticking_during_sleep).
+The timer must measure continuously elapsed real time from the moment the first playable pair appears until the final correct selection. One detail is [not built yet](#specified-but-not-built-yet): outside Windows the browser clock [may stand still while the device sleeps](https://developer.mozilla.org/en-US/docs/Web/API/Performance/now#ticking_during_sleep).
 
 The game never pauses the timer, not for tab changes, window minimization, orientation changes, or loss of focus. The implementation derives the display from a monotonic clock (`performance.now()`) rather than counting render intervals or reading the wall clock, so background throttling cannot make a run appear faster and a system clock adjustment mid-run cannot corrupt or shorten the recorded time. Only the completion date stored with a ranking entry uses the wall clock.
 
@@ -435,7 +435,6 @@ The MVP does not include online accounts, global rankings, live multiplayer, tou
 These requirements still stand, but the game does not meet them today:
 
 - **Active game:** a graphical progress indicator, the number of remaining decisions, and a restart control with confirmation.
-- **Final time:** freezing it at the final correct selection. Today it includes the 240 ms card transition after it.
 - **Device sleep:** a timer that keeps counting in every browser.
 - **Incorrect selection:** a warning that disappears by itself, and a visual response on the selected icon.
 - **Rankings:** the date of each result. It is stored but not shown.
@@ -457,7 +456,7 @@ The MVP is complete when the following is true. Notes in parentheses mark what i
 - randomized layouts keep every symbol visible, separate, recognizable, and selectable (some icons are stand-ins for their subject);
 - selecting the shared symbol on either card advances exactly once;
 - an incorrect selection gives non-blocking feedback and does not advance or penalize the score;
-- the timer measures continuous real time, stays visible, continues across focus loss, and freezes on the last match (it freezes 240 ms later and may stop during device sleep);
+- the timer measures continuous real time, stays visible, continues across focus loss, and freezes on the last match (it may stop during device sleep);
 - leaving/restarting confirms and never saves an incomplete run (there is no restart control);
 - results are ranked by time in the correct tier, with equal times ordered first-come-first-served;
 - rankings and preferences survive a page reload and browser restart;

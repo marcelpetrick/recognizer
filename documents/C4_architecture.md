@@ -137,13 +137,16 @@ sequenceDiagram
   GV->>A: onSelect(symbolId)
   A->>D: selectSymbol(run, symbolId)
   D-->>A: run in phase "transitioning"
+  opt final pair
+    A->>A: freeze timer
+  end
   A->>A: 240 ms guarded transition (session token)
   A->>D: finishTransition(run)
   alt more pairs remain
     D-->>A: next pair, phase "active"
   else final pair solved
     D-->>A: phase "completed"
-    A->>A: freeze timer, build result
+    A->>A: build result from the frozen time
     A->>R: isPersonalBest, insertResult
     R-->>A: personal best, rank, updated rankings
     A->>S: saveGameData (rankings + preferences)

@@ -37,7 +37,7 @@ stateDiagram-v2
   Active --> Active: wrong symbol / show non-blocking warning
   Active --> Transitioning: shared symbol selected
   Transitioning --> Active: next pair available
-  Transitioning --> Completed: final pair resolved, timer freezes
+  Transitioning --> Completed: final pair resolved, time already frozen
   Completed --> Results: result is persisted and ranked
   Results --> Preparing: replay
   Results --> Menu: return
@@ -91,7 +91,7 @@ sequenceDiagram
   end
 ```
 
-The final correct selection also locks the input and highlights the symbol for 240 ms. The timer freezes after that.
+The final correct selection also locks the input and highlights the symbol for 240 ms. The timer is already frozen by then.
 
 ## Delivery rule
 

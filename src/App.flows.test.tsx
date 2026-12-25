@@ -204,16 +204,17 @@ describe('App flows', () => {
     act(() => vi.advanceTimersByTime(1_010))
     playToEnd()
 
-    // 1010 ms of thinking plus nine card changes of 240 ms.
-    expect(screen.getByLabelText('Final time')).toHaveTextContent('00:03.17')
+    // 1010 ms of thinking plus the eight card changes of 240 ms between the
+    // nine picks. The one after the final pick does not count.
+    expect(screen.getByLabelText('Final time')).toHaveTextContent('00:02.93')
     expect(screen.getByText('New personal best!')).toBeInTheDocument()
     expect(screen.getByText('Rank #1 in this tier')).toBeInTheDocument()
     expect(storedData().rankings[10]).toMatchObject([
-      { playerName: 'Mia', elapsedMs: 3_170, challengeSize: 10 },
+      { playerName: 'Mia', elapsedMs: 2_930, challengeSize: 10 },
     ])
 
     fireEvent.click(screen.getByRole('button', { name: 'View rankings' }))
-    expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('00:03.17')
+    expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('00:02.93')
     fireEvent.click(screen.getByRole('button', { name: /back to menu/i }))
     expectMenu()
   })
@@ -252,7 +253,7 @@ describe('App flows', () => {
     const { rankings, nextInsertionOrder } = storedData()
     expect(rankings[10]).toMatchObject([
       earlier,
-      { elapsedMs: 2_160, insertionOrder: 1 },
+      { elapsedMs: 1_920, insertionOrder: 1 },
     ])
     expect(nextInsertionOrder).toBe(2)
 
