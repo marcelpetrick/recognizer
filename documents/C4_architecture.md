@@ -68,7 +68,7 @@ flowchart TB
 ```
 
 - `App` renders no markup of its own; it selects one view and passes it data and callbacks.
-- The views are presentational and receive the active translation table. A missing key in any language is a compile-time error.
+- The views are presentational and receive the active translation table. A missing key in any language is a compile-time error. The accessible names of the symbol buttons come from the symbol catalog instead and are English only.
 - `SymbolCard` and `SymbolMark` render the seeded layouts with Lucide icons. `ErrorBoundary` catches render crashes.
 - All tones share one `AudioContext`.
 
@@ -151,7 +151,7 @@ sequenceDiagram
   end
 ```
 
-The complete game state machine (menu, preparing, active, transitioning, completed, abandoned) is diagrammed in [REVIEW_AND_WORKFLOW.md](./REVIEW_AND_WORKFLOW.md).
+The complete game workflow, from the menu through a run to the results or a confirmed leave, is diagrammed in [REVIEW_AND_WORKFLOW.md](./REVIEW_AND_WORKFLOW.md).
 
 ## Deployment view
 

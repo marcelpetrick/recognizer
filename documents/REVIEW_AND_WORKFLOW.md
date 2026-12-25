@@ -2,7 +2,7 @@
 
 Reviewed: 2026-07-14
 
-The prototype proves the game loop and deck mathematics. It is not yet release-ready. The findings below are ordered by impact, with the first ten forming the corrective worklist.
+On that date the prototype proved the game loop and deck mathematics but was not release-ready. The ten findings below are ordered by impact and describe that prototype. All of them have since been corrected, as the status column shows. The workflows after the table describe the current game.
 
 ## Prioritized findings
 
@@ -46,6 +46,8 @@ stateDiagram-v2
   Abandoned --> Menu
 ```
 
+`Preparing` and `Abandoned` are steps, not states the player can see. Starting a run selects the cards and starts the timer in one go. Leaving drops the run; the app does not set the phase `abandoned`, which exists in `src/domain/game.ts` only.
+
 ## Data workflow
 
 ```mermaid
@@ -88,6 +90,8 @@ sequenceDiagram
     U-->>P: Results screen
   end
 ```
+
+The final correct selection also locks the input and highlights the symbol for 240 ms. The timer freezes after that.
 
 ## Delivery rule
 
