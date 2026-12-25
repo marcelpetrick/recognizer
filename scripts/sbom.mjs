@@ -191,6 +191,15 @@ function writeSpdx(expected) {
   writeFileSync(files.spdx, `${JSON.stringify(doc, null, 2)}\n`)
 }
 
+/** One line for every field that the schema of the format requires and an item lacks. */
+const missingFields = (items, fields) =>
+  items.flatMap((item) =>
+    fields
+      .filter((field) => !item[field])
+      .map((field) => `${JSON.stringify(item).slice(0, 80)} has no ${field}`),
+  )
+const nested = (items, field) => items.flatMap((item) => item[field] ?? [])
+
 /** Bring a CycloneDX document into the common shape that `check` compares. */
 function readCyclonedx() {
   const bom = readJson(files.cyclonedx)
@@ -214,6 +223,15 @@ function readCyclonedx() {
       'valid timestamp': [Date.parse(bom.metadata?.timestamp) > 0, true],
       repository: [vcs?.url, `${REPOSITORY}.git`],
     },
+    missing: [
+      ...missingFields([root, ...components], ['bom-ref', 'type', 'name']),
+      ...missingFields(nested([root, ...components], 'externalReferences'), [
+        'type',
+        'url',
+      ]),
+      ...missingFields(nested(components, 'hashes'), ['alg', 'content']),
+      ...missingFields(dependencies, ['ref']),
+    ],
     root: { ...root, license: license(root) },
     packages: components.map((item) => {
       const marked = Boolean(
@@ -239,6 +257,7 @@ function readCyclonedx() {
 function readSpdx() {
   const doc = readJson(files.spdx)
   const rootId = doc.documentDescribes?.[0]
+  const packages = doc.packages ?? []
   const relationships = doc.relationships ?? []
   const roles = new Map()
   for (const item of relationships) {
@@ -248,7 +267,7 @@ function readSpdx() {
     // A package with two roles has an unknown one.
     roles.set(id, roles.has(id) ? undefined : type === DEVELOPMENT_OF)
   }
-  const all = (doc.packages ?? []).map((item) => ({
+  const all = packages.map((item) => ({
     id: item.SPDXID,
     name: item.name,
     version: item.versionInfo,
@@ -274,6 +293,23 @@ function readSpdx() {
       'creator present': [doc.creationInfo?.creators?.length > 0, true],
       repository: [root.homepage, REPOSITORY],
     },
+    missing: [
+      ...missingFields(packages, ['SPDXID', 'name', 'downloadLocation']),
+      ...missingFields(nested(packages, 'externalRefs'), [
+        'referenceCategory',
+        'referenceType',
+        'referenceLocator',
+      ]),
+      ...missingFields(nested(packages, 'checksums'), [
+        'algorithm',
+        'checksumValue',
+      ]),
+      ...missingFields(relationships, [
+        'spdxElementId',
+        'relatedSpdxElement',
+        'relationshipType',
+      ]),
+    ],
     root,
     packages: all.filter((item) => item !== root),
     graph: relationships.flatMap((item) => [
@@ -285,8 +321,9 @@ function readSpdx() {
 }
 
 /** Every difference between a document and the expected content, as readable lines. */
-function check({ header, root, packages, graph, refs }, expected) {
-  const errors = []
+function check(document, expected) {
+  const { header, missing, root, packages, graph, refs } = document
+  const errors = [...missing]
   const equal = (what, actual, wanted) => {
     if (actual !== wanted) errors.push(`${what} is ${actual}, not ${wanted}`)
   }
