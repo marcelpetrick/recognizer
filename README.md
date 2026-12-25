@@ -139,9 +139,9 @@ The library contains 57 immediately recognizable objects. The initial subjects a
 
 The list may change during the first visual iteration if testing reveals ambiguity, but IDs used by the card definitions must remain stable once results or released decks depend on them.
 
-Each icon will be created specifically for the project, reviewed for visual quality, and stored in the repository as a reusable asset. A symbol has one canonical appearance everywhere in the game. Source artwork and production notes should also be versioned where available so replacements are intentional and reproducible.
+Each icon should be created specifically for the project, reviewed for visual quality, and stored in the repository as a reusable asset. This artwork is [not built yet](#specified-but-not-built-yet): today the game draws every symbol with an icon from the Lucide library. A symbol has one canonical appearance everywhere in the game. Source artwork and production notes should also be versioned where available so replacements are intentional and reproducible.
 
-The visual style is playful 1990s clip art:
+The intended visual style is playful 1990s clip art:
 
 - a thick, clean black outer outline;
 - a bold silhouette and one dominant fill color;
@@ -171,7 +171,7 @@ For each card rendering, the layout system may vary position, rotation, and size
 
 Controls share one vocabulary across every screen: a filled yellow button for the single forward action of a screen, an outlined button for navigation, and red for the one destructive action. Every panel ends with the same full-width back button, so leaving a screen looks identical wherever the player is.
 
-The first version will use conservative, human-readable layout limits. Exact size, rotation, and spacing values are tuning parameters to be refined after playtesting. A deterministic layout seed should be available in development and tests so a problematic arrangement can be reproduced.
+The first version will use conservative, human-readable layout limits. Exact size, rotation, and spacing values are tuning parameters to be refined after playtesting. A deterministic layout seed should be available in development and tests so a problematic arrangement can be reproduced. Tests pass a seed to the layout function; seeing or setting it in the running game is [not built yet](#specified-but-not-built-yet).
 
 ## Screens and states
 
@@ -192,7 +192,9 @@ If the name is empty, the result is stored with an empty name and every view fal
 
 ### Help
 
-Help uses short, nontechnical instructions and a visual example. It explains the one-shared-symbol rule, selecting on either card, card progression, challenge sizes, the never-pausing timer, rankings, randomized layouts, and how to leave or restart.
+Help uses short, nontechnical instructions. It explains the one-shared-symbol rule, selecting on either card, card progression, the never-pausing timer, and that wrong picks only show a warning.
+
+It should also have a visual example and explain challenge sizes, rankings, randomized layouts, and how to leave or restart. These parts are [not built yet](#specified-but-not-built-yet).
 
 ### Preparing
 
@@ -205,18 +207,19 @@ The screen shows:
 - the player's current card;
 - the next card from the stack;
 - running timer;
-- completed decisions, remaining decisions, and total;
-- a progress indicator;
-- leave and restart controls;
-- an optional concise help reminder.
+- completed decisions and total, as text ("3 of 9 matches");
+- a leave control;
+- a one-line help reminder ("Find the symbol that appears on both cards.").
+
+The number of remaining decisions, a graphical progress indicator, and a restart control are also specified but [not built yet](#specified-but-not-built-yet).
 
 The two card roles must be visually clear. Input is briefly guarded during a successful transition to prevent double-processing.
 
 ### Completed and results
 
-After the final correct match, input is disabled and the recorded time is frozen. The results screen shows the player name, challenge size, final time, ranking position when applicable, personal-best status, and actions to replay, view the ranking, or return to the menu.
+After the final correct match, input is disabled and the recorded time is frozen. The results screen shows the player name, challenge size, final time, number of incorrect selections, ranking position and personal best when they apply, and actions to replay, view the ranking, or return to the menu.
 
-Incorrect selections, average time per match, and fastest match may be recorded as secondary statistics, but elapsed time remains the only ranking criterion.
+Elapsed time is the only ranking criterion. Incorrect selections are a secondary statistic, shown on the results screen but not stored. Average time per match and fastest match may be added; they are [not built yet](#specified-but-not-built-yet).
 
 ### Settings
 
@@ -228,13 +231,17 @@ About names the author with a contact address, states the licence as GPL-3.0-or-
 
 ### Abandoned or restarted
 
-Leaving or restarting requires confirmation because it discards the run. An abandoned run is never ranked. Restarting keeps the selected challenge size, resets progress and the timer, and selects and shuffles a new set of cards.
+Leaving requires confirmation because it discards the run. An abandoned run is never ranked.
+
+Restarting during a run is [not built yet](#specified-but-not-built-yet). It must require the same confirmation, keep the selected challenge size, reset progress and the timer, and select and shuffle a new set of cards. Today a player leaves and starts again from the menu.
 
 ## Timer behavior
 
-The timer measures continuously elapsed real time from the moment the first playable pair appears until the final correct selection. It does not pause for tab changes, window minimization, device sleep, orientation changes, help, or loss of focus. The implementation derives the display from a monotonic clock (`performance.now()`) rather than counting render intervals or reading the wall clock, so background throttling cannot make a run appear faster and a system clock adjustment mid-run cannot corrupt or shorten the recorded time. Only the completion date stored with a ranking entry uses the wall clock.
+The timer must measure continuously elapsed real time from the moment the first playable pair appears until the final correct selection. Two details are [not built yet](#specified-but-not-built-yet): the recorded time still includes the 240 ms card transition after the final selection, and outside Windows the browser clock [may stand still while the device sleeps](https://developer.mozilla.org/en-US/docs/Web/API/Performance/now#ticking_during_sleep).
 
-The active display shows at least minutes and seconds. Stored results use integer milliseconds; the result and ranking views may show hundredths of a second.
+The game never pauses the timer, not for tab changes, window minimization, orientation changes, or loss of focus. The implementation derives the display from a monotonic clock (`performance.now()`) rather than counting render intervals or reading the wall clock, so background throttling cannot make a run appear faster and a system clock adjustment mid-run cannot corrupt or shorten the recorded time. Only the completion date stored with a ranking entry uses the wall clock.
+
+The active display shows minutes and seconds; the result and ranking views also show hundredths of a second. Stored results should use integer milliseconds, but the rounding is [not built yet](#specified-but-not-built-yet).
 
 There is no pause function in the MVP because the stakeholder decision is that the timer never stops during an active run.
 
@@ -242,7 +249,7 @@ There is no pause function in the MVP because the stakeholder decision is that t
 
 A correct selection briefly highlights the shared icon on both cards and transitions immediately to the next pair. Animation should feel responsive and must not add meaningful forced delay.
 
-An incorrect selection triggers a small warning beside the play area and a brief visual response on the selected icon. An optional error sound may play. The warning is non-modal, does not block further input, and disappears automatically. Repeated incorrect selections are allowed and have no effect other than the time they cost.
+An incorrect selection triggers a small warning above the cards. An optional error sound may play. The warning is non-modal, does not block further input, and stays until the next correct selection. A warning that disappears by itself and a brief visual response on the selected icon are [not built yet](#specified-but-not-built-yet). Repeated incorrect selections are allowed and have no effect other than the time they cost.
 
 The game is fully playable without audio. Sound has an on/off preference, defaults conservatively, and respects browser autoplay restrictions.
 
@@ -253,7 +260,7 @@ Rankings are local to the current browser and device. There are independent lead
 Each ranking:
 
 - stores and displays the best 10 results;
-- includes position, player name, time, and result date;
+- shows position, player name, and time; the result date is stored, but showing it is [not built yet](#specified-but-not-built-yet);
 - permits duplicate player names and multiple entries by the same name;
 - resolves equal times by first completed result first;
 - shows placeholders when fewer than 10 results exist;
@@ -281,11 +288,13 @@ The symbol-matching interaction is primarily visual. Full nonvisual gameplay is 
 
 ## Languages
 
-The interface is fully translated into English, Croatian, and German. The main menu offers an EN / HR / DE switcher; changing the language re-renders the whole interface immediately, updates the document `lang` attribute (so screen readers and hyphenation follow), and persists the choice with the other preferences. Every user-facing string lives in a typed translation table, so a missing translation in any language is a compile-time error, and plural forms follow each language's real grammar rules. Long translated words hyphenate instead of overflowing the layout, which is covered by automated per-language layout tests.
+The interface is fully translated into English, Croatian, and German. The main menu offers an EN / HR / DE switcher; changing the language re-renders the whole interface immediately, updates the document `lang` attribute (so screen readers and hyphenation follow), and persists the choice with the other preferences. User-facing strings live in a typed translation table, so a missing translation in any language is a compile-time error, and plural forms follow each language's real grammar rules. Long translated words hyphenate instead of overflowing the layout; automated tests check this per language for the menu and help.
+
+Two texts are not in the table. The accessible names of the symbol buttons are English in every language; translating them is [not built yet](#specified-but-not-built-yet). The screen shown after a crash deliberately has one fixed text in all three languages, so that it cannot fail with the rest of the app.
 
 ## Recommended technical approach
 
-Build the MVP as a TypeScript single-page web application using React and Vite. Use CSS for responsive layout and lightweight transitions, static generated image assets for symbols, and browser storage for rankings and preferences. A progressive web app manifest and service worker can make the built game installable and usable after its assets have been cached, without requiring a native application or backend.
+Build the MVP as a TypeScript single-page web application using React and Vite. Use CSS for responsive layout and lightweight transitions, static generated image assets for symbols ([not built yet](#specified-but-not-built-yet); today Lucide vector icons), and browser storage for rankings and preferences. A progressive web app manifest and service worker can make the built game installable and usable after its assets have been cached, without requiring a native application or backend.
 
 Recommended supporting tools:
 
@@ -405,34 +414,50 @@ The MVP includes:
 - 8 symbols per card and exactly one common symbol per card pair;
 - 10-, 20-, and 50-card challenges;
 - shuffled subsets and collision-free visual layouts;
-- continuously running monotonic timer, progress, correct/incorrect feedback, and results;
+- continuously running monotonic timer, progress as text, correct/incorrect feedback, and results;
 - local rankings, personal bests, preferences, and data clearing;
 - English, Croatian, and German interface with immediate switching;
 - main menu, help, settings, responsive game screen, and results views;
 - mouse, touchpad, and touchscreen support;
-- repository-owned generated icon assets;
+- one fixed icon and color per symbol, drawn with the Lucide library (repository-owned artwork is [not built yet](#specified-but-not-built-yet));
 - optional installable/offline browser mode after initial load.
 
 The MVP does not include online accounts, global rankings, live multiplayer, tournaments, social integration, paid features, or cheat-resistant scoring. Multiplayer and tournaments are future concepts only.
 
+## Specified but not built yet
+
+These requirements still stand, but the game does not meet them today:
+
+- **Active game:** a graphical progress indicator, the number of remaining decisions, and a restart control with confirmation.
+- **Final time:** freezing it at the final correct selection. Today it includes the 240 ms card transition after it.
+- **Device sleep:** a timer that keeps counting in every browser.
+- **Stored times:** whole milliseconds. Today they are stored with fractions.
+- **Incorrect selection:** a warning that disappears by itself, and a visual response on the selected icon.
+- **Rankings:** the date of each result. It is stored but not shown.
+- **Help:** a visual example, and explanations of challenge sizes, rankings, randomized layouts, and leaving or restarting.
+- **Symbol artwork:** repository-owned generated icons made for this project. Today the symbols are Lucide icons, and some are stand-ins for the listed subject: a cooking pot for the cheese, a tent for the igloo, a bug for the butterfly.
+- **Accessible symbol names:** Croatian and German versions.
+- **Layout seed:** a way to see or set it in the running development version.
+- **Secondary statistics (optional):** average time per match and fastest match.
+
 ## Acceptance criteria
 
-The MVP is complete when:
+The MVP is complete when the following is true. Notes in parentheses mark what is [not built yet](#specified-but-not-built-yet).
 
 - the application runs in supported modern browsers at desktop and mobile sizes;
 - the player can enter a name and complete each challenge size;
 - a challenge contains exactly the selected total number of distinct cards;
 - every displayed card has eight symbols and each visible pair has exactly one shared symbol;
 - automated tests verify the entire 57-card construction;
-- randomized layouts keep every symbol visible, separate, recognizable, and selectable;
+- randomized layouts keep every symbol visible, separate, recognizable, and selectable (some icons are stand-ins for their subject);
 - selecting the shared symbol on either card advances exactly once;
 - an incorrect selection gives non-blocking feedback and does not advance or penalize the score;
-- the timer measures continuous real time, stays visible, continues across focus loss, and freezes on the last match;
-- leaving/restarting confirms and never saves an incomplete run;
+- the timer measures continuous real time, stays visible, continues across focus loss, and freezes on the last match (it freezes 240 ms later and may stop during device sleep);
+- leaving/restarting confirms and never saves an incomplete run (there is no restart control);
 - results are ranked by time in the correct tier, with equal times ordered first-come-first-served;
 - rankings and preferences survive a page reload and browser restart;
 - local data can be cleared only after confirmation;
-- help accurately explains the implemented rules;
+- help accurately explains the implemented rules (what it says is correct, but some topics are missing);
 - the game remains usable without sound and with reduced motion;
 - no user-facing text refers to an external commercial game or brand.
 
