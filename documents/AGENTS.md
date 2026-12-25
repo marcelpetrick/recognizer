@@ -7,8 +7,9 @@ Product-level contributor instructions for this repository. The binding **workfl
 Before changing the project, read:
 
 1. [the root AGENTS.md](../AGENTS.md) — mandatory workflow rules.
-2. `../README.md` — authoritative MVP product specification.
-3. `IMPLEMENTATION_PLAN.md` — intended architecture, sequence, verification, and review gates.
+2. [`../README.md`](../README.md) — authoritative MVP product specification. Its section [Specified but not built yet](../README.md#specified-but-not-built-yet) lists what the game does not do today.
+3. [`C4_architecture.md`](./C4_architecture.md) — the current structure.
+4. [`IMPLEMENTATION_PLAN.md`](./IMPLEMENTATION_PLAN.md) — the original delivery plan. Its status section names the differences from the built application.
 
 If old notes or prompts disagree with the README, follow the README. Do not silently reinterpret product rules. Update the specification in a dedicated documentation commit when an approved decision changes.
 
@@ -41,6 +42,8 @@ Add or retain exhaustive tests for the deck invariants. Never hand-edit card mem
 
 ## Visual assets
 
+The artwork these rules ask for does not exist yet. Until it does, the game draws each symbol with one fixed icon from the Lucide library (`src/components/symbolIcons.ts`).
+
 - Create canonical symbol artwork specifically for this project; do not substitute third-party clip art.
 - Generate and obtain approval for a representative batch before producing all 57 icons.
 - Follow the README art direction: thick black outline, bold recognizable silhouette, one dominant fill color, minimal detail, transparent clean background, and consistent padding.
@@ -52,7 +55,7 @@ Add or retain exhaustive tests for the deck invariants. Never hand-edit card mem
 ## Layout and interaction quality
 
 - All eight symbols and their interactive bounds must remain inside the card and must not overlap.
-- Provide a bounded layout algorithm with a guaranteed deterministic fallback. Never allow an unbounded placement loop.
+- Keep the layout algorithm bounded and deterministic for a seed. Today it uses eight fixed slots with small offsets, which needs no fallback; an algorithm that searches for positions needs a guaranteed deterministic one. Never allow an unbounded placement loop.
 - Keep touch targets large enough even when the visible icon is smaller.
 - Test representative narrow portrait, tablet, and desktop layouts.
 - Respect reduced-motion preferences and keep the game fully usable without audio.
@@ -60,7 +63,6 @@ Add or retain exhaustive tests for the deck invariants. Never hand-edit card mem
 
 ## Development workflow
 
-- Follow the atomic sequence in `IMPLEMENTATION_PLAN.md` unless there is a concrete reason to reorder it.
 - Keep each commit focused on one coherent behavior and include its tests in the same commit.
 - Use Conventional Commit-style messages with the `recognizer` scope where practical, for example `feat(recognizer): add monotonic run timer`.
 - Do not mix broad formatting, refactoring, generated assets, and feature behavior in a single commit.
@@ -78,7 +80,8 @@ Run the project-provided scripts for:
 4. type checking;
 5. unit and component tests;
 6. production build;
-7. relevant Playwright journeys for user-facing flows.
+7. SBOM generation and check;
+8. relevant Playwright journeys for user-facing flows.
 
 Use the actual scripts declared in `package.json`; do not assume command names. For documentation-only work, also run `git diff --check` and inspect the staged paths.
 
@@ -87,12 +90,12 @@ Tests should cover at minimum:
 - all mathematical deck invariants and all card pairs;
 - exact challenge sizes and distinct-card selection;
 - seeded shuffle and layout determinism;
-- layout bounds, spacing, rotation, and fallback behavior across many seeds;
+- layout bounds, spacing, and rotation across many seeds, and the fallback if the algorithm has one;
 - correct selection on either card, wrong selection, and double-input guarding;
 - monotonic run timing that survives system clock jumps, and final-time freezing;
 - ranking tier isolation, ties, duplicates, trimming, and personal bests;
 - persistence round trips, malformed data, schema migration, failure, and clearing;
-- complete short-game flows at desktop and mobile viewport sizes.
+- complete short-game flows at desktop and mobile viewport sizes (still missing: the browser tests play only the first match, and a component test plays the whole game).
 
 If a required check cannot run, report exactly what was skipped and why.
 
