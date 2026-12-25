@@ -336,6 +336,7 @@ npm run typecheck
 npm test              # unit tests with the 99 % coverage gate
 npm run test:mutation # mutation tests with the 80 % score gate
 npm run build
+npm run sbom          # software bill of materials in sbom/, generated and verified
 npm run test:e2e
 ```
 

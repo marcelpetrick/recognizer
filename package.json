@@ -1,7 +1,7 @@
 {
   "name": "recognizer-game",
   "private": true,
-  "version": "0.4.55",
+  "version": "0.4.56",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
@@ -11,6 +11,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "docs:check-links": "node scripts/checkMarkdownLinks.mjs",
+    "sbom": "node scripts/sbom.mjs",
     "lint": "eslint .",
     "typecheck": "tsc -b",
     "test": "vitest run --coverage",

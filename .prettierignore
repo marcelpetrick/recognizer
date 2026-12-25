@@ -4,6 +4,7 @@ node_modules
 playwright-report
 test-results
 reports
+sbom
 .stryker-tmp
 documents/*.md
 README.md
