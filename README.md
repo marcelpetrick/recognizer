@@ -40,17 +40,17 @@ This document is the product specification for the MVP. It consolidates the orig
 3. The first two cards appear and the timer starts immediately.
 4. The player clicks or taps the one symbol shared by both cards. The matching symbol may be selected on either visible card.
 5. A correct selection receives immediate feedback. The revealed stack card becomes the player's current card, and the next card is shown.
-6. An incorrect selection shows a brief, non-blocking warning and may play an error sound. It does not add a time penalty, lock input, reveal the answer, or change the cards.
+6. An incorrect selection shows a non-blocking warning and may play an error sound. It does not add a time penalty, lock input, reveal the answer, or change the cards.
 7. The loop continues until the final adjacent pair is solved.
-8. The timer stops immediately, the result is saved locally, and the results screen compares it with the ranking for that challenge size.
+8. The timer stops, the result is saved locally if it is among the best 10, and the results screen compares it with the ranking for that challenge size.
 
 ## Game workflow
 
-During a challenge, choose the shared symbol on either visible card. A correct selection advances the stack; an incorrect selection only gives a brief warning while the timer continues.
+During a challenge, choose the shared symbol on either visible card. A correct selection advances the stack; an incorrect selection only gives a warning while the timer continues.
 
 ![Active matching game: the player finds the one shared symbol between the current and next cards.](./media/game.png)
 
-After the final match, the game freezes the elapsed time, stores the result in the selected challenge tier, and reports personal-best and ranking feedback.
+After the final match, the game freezes the elapsed time, stores a result among the best 10 of the selected challenge tier, and reports personal-best and ranking feedback.
 
 ![Completed challenge result with time, personal-best status, and tier ranking.](./media/record.png)
 
@@ -71,9 +71,9 @@ The canonical deck contains exactly 57 cards, with 8 distinct symbols on every c
 - every symbol occurs on 8 cards;
 - every pair of different cards shares exactly one symbol.
 
-The generated card definitions are fixed, versioned data. Runtime randomization may change a symbol's placement, size, and rotation, but must never change card membership. Any subset of distinct cards retains the exactly-one-match property, so 10-, 20-, and 50-card games can be sampled safely from the full deck.
+The card definitions are fixed: a deterministic function in `src/domain/deck.ts` builds the same deck every time the app loads. Runtime randomization may change a symbol's placement, size, and rotation, but must never change card membership. Any subset of distinct cards retains the exactly-one-match property, so 10-, 20-, and 50-card games can be sampled safely from the full deck.
 
-The deck generator and committed deck data must be verified automatically. Tests must assert the deck size, symbols per card, lack of duplicates within a card, symbol occurrence count, and exactly one intersection for every pair of cards.
+The generated deck must be verified automatically. Tests must assert stable card membership, the deck size, symbols per card, lack of duplicates within a card, symbol occurrence count, and exactly one intersection for every pair of cards.
 
 ## Symbol library and art direction
 
@@ -169,9 +169,11 @@ For each card rendering, the layout system may vary position, rotation, and size
 - symbols are not mirrored;
 - the layout remains usable on supported screen sizes.
 
-Controls share one vocabulary across every screen: a filled yellow button for the single forward action of a screen, an outlined button for navigation, and red for the one destructive action. Every panel ends with the same full-width back button, so leaving a screen looks identical wherever the player is.
+Controls share one vocabulary across every screen: a filled yellow button for the single forward action of a screen, an outlined button for navigation, and red for the one destructive action. Help, rankings, settings, and about end with the same full-width back button, so leaving them looks identical. The results screen ends with its three actions instead.
 
-The first version will use conservative, human-readable layout limits. Exact size, rotation, and spacing values are tuning parameters to be refined after playtesting. A deterministic layout seed should be available in development and tests so a problematic arrangement can be reproduced. Tests pass a seed to the layout function; seeing or setting it in the running game is [not built yet](#specified-but-not-built-yet).
+The layout limits are conservative and human-readable. Exact size, rotation, and spacing values are tuning parameters to be refined after playtesting. The current values are in `src/domain/layout.ts`, in percent of the card width: eight fixed positions in a ring, each shifted by up to 1.25 per axis, symbols of 16 to 19, and touch targets of 20. The rotation is up to 55 degrees in either direction.
+
+A deterministic layout seed should be available in development and tests so a problematic arrangement can be reproduced. Tests pass a seed to the layout function; seeing or setting it in the running game is [not built yet](#specified-but-not-built-yet).
 
 ## Screens and states
 
@@ -183,7 +185,7 @@ The menu contains:
 
 - game title and short timed-challenge description;
 - a language switcher (EN / HR / DE) that changes the whole interface immediately;
-- optional player name with a reasonable length limit;
+- optional player name of up to 24 characters;
 - clearly selected 10-, 20-, or 50-card challenge;
 - start button;
 - access to help, rankings, settings, and about;
@@ -200,7 +202,7 @@ It should also have a visual example and explain challenge sizes, rankings, rand
 
 ### Preparing
 
-The game selects and shuffles distinct cards, generates valid layouts, loads the required assets, and only then reveals the first playable pair. Preparation time is not included in the result.
+The game selects and shuffles distinct cards and gives each one a layout seed, then starts the timer and shows the first playable pair. This takes one step without a screen of its own, because the icons are part of the app and need no loading. Preparation time is not included in the result.
 
 ### Active game
 
@@ -249,11 +251,11 @@ There is no pause function in the MVP because the stakeholder decision is that t
 
 ## Feedback and sound
 
-A correct selection briefly highlights the shared icon on both cards and transitions immediately to the next pair. Animation should feel responsive and must not add meaningful forced delay.
+A correct selection briefly highlights the shared icon on both cards and shows the next pair after 240 ms, also with reduced motion. Input is guarded during this time. Animation should feel responsive and must not add meaningful forced delay.
 
 An incorrect selection triggers a small warning above the cards. An optional error sound may play. The warning is non-modal, does not block further input, and stays until the next correct selection. A warning that disappears by itself and a brief visual response on the selected icon are [not built yet](#specified-but-not-built-yet). Repeated incorrect selections are allowed and have no effect other than the time they cost.
 
-The game is fully playable without audio. Sound has an on/off preference, defaults conservatively, and respects browser autoplay restrictions.
+The game is fully playable without audio. Sound has an on/off preference, is off by default, and respects browser autoplay restrictions.
 
 ## Rankings and persistence
 
@@ -266,15 +268,17 @@ Each ranking:
 - permits duplicate player names and multiple entries by the same name;
 - resolves equal times by first completed result first;
 - shows placeholders when fewer than 10 results exist;
-- reports whether a new result is ranked and whether it is a personal best for the exact display name and challenge size.
+- reports the rank of a new result that is among the best 10, and whether it is a personal best for the exact player name and challenge size.
+
+A result is a personal best when no stored result of the same name and size is faster. A first result and an equal time therefore count too, and results that dropped out of the best 10 are not compared. The rankings screen shows the challenge size selected in the menu.
 
 The same time-based rule is the benchmark: a result is compared only with results in its own challenge tier. No predefined percentile or global benchmark is part of the MVP. Because data is browser-local and editable by the device owner, rankings are casual feedback rather than cheat-resistant competition.
 
-Local persistent data includes rankings, previously used player name, personal bests derived from results, sound/motion preferences, and selected challenge size. Stored data has an explicit schema version and is validated when loaded: invalid settings are reset and invalid ranking entries dropped one by one, and everything valid is kept. Data that cannot be interpreted (invalid JSON or a newer version) is copied to a `recognizer-game:v1:backup-<n>` key before new data is saved, unless an identical backup exists. The settings/ranking UI provides a confirmed action to clear all game data, including these backups.
+Local persistent data includes rankings, previously used player name, personal bests derived from results, language, sound/motion preferences, and selected challenge size. Stored data has an explicit schema version and is validated when loaded: invalid settings are reset and invalid ranking entries dropped one by one, and everything valid is kept. Data that cannot be interpreted (invalid JSON or a newer version) is copied to a `recognizer-game:v1:backup-<n>` key before new data is saved, unless an identical backup exists. The settings screen provides a confirmed action to clear all game data, including these backups.
 
 ## Responsive design and accessibility
 
-The MVP supports current desktop and mobile browsers, portrait and landscape layouts, mouse, touchpad, and touchscreen. On narrow screens cards may stack vertically; on larger screens they may sit side by side. Symbols and controls must remain legible and tappable in both arrangements.
+The MVP supports current desktop and mobile browsers, portrait and landscape layouts, mouse, touchpad, and touchscreen. Up to a width of 650 px the cards stack vertically; on wider screens they sit side by side. Symbols and controls must remain legible and tappable in both arrangements.
 
 Additional requirements:
 
@@ -353,7 +357,7 @@ npm run test:e2e
 
 Before the first end-to-end run, install the browser it uses with `npx playwright install chromium` (both the desktop and the mobile project run on Chromium). The Playwright suite builds the production bundle and tests it through `vite preview`, so the end-to-end runs exercise the real deployable artifact, including the service worker.
 
-Run every check through the local pipeline:
+Run all of these checks except the mutation tests through the local pipeline:
 
 ```bash
 ./localPipeline.sh
@@ -376,9 +380,9 @@ flowchart LR
 
 ### Continuous integration and deployment
 
-The same stages run automatically on GitHub Actions (`.github/workflows/ci.yml`) for every push to `master` and every pull request; every run keeps the SBOM as an artifact, and a failing run uploads the Playwright report and traces. A separate job runs the mutation tests, fails below a score of 80 % and uploads the report. A second workflow (`.github/workflows/deploy-pages.yml`) builds the app with the GitHub Pages base path, runs the unit tests, and publishes the site to the live URL above on every push to `master` (it can also be started by hand). It also runs the mutation tests, but only for the badge: a failed or timed-out mutation run does not block the deployment, because the CI job is the gate. The published site includes the measured line and branch coverage and, when the mutation run wrote a report, the mutation score that the README badges read.
+The same stages run automatically on GitHub Actions (`.github/workflows/ci.yml`) for every push to `master` and every pull request; every run keeps the SBOM as an artifact, and a failing run uploads the Playwright traces. A separate job runs the mutation tests, fails below a score of 80 % and uploads the report. A second workflow (`.github/workflows/deploy-pages.yml`) builds the app with the GitHub Pages base path, runs the unit tests, and publishes the site to the live URL above on every push to `master` (it can also be started by hand). It also runs the mutation tests, but only for the badge: a failed or timed-out mutation run does not block the deployment, because the CI job is the gate. The published site includes the measured line and branch coverage and, when the mutation run wrote a report, the mutation score that the README badges read.
 
-Dependabot and two more workflows guard dependencies and code. Dependabot checks npm packages and workflow actions weekly. `.github/workflows/dependency-review.yml` blocks a pull request that adds a dependency with a high-severity advisory or an AGPL licence. `.github/workflows/codeql.yml` runs CodeQL static analysis on every push to `master`, every pull request, and weekly, so new queries still reach `master` during quiet periods.
+Dependabot and two more workflows guard dependencies and code. Dependabot checks npm packages and workflow actions weekly. `.github/workflows/dependency-review.yml` blocks a pull request that adds a dependency with an advisory of high or critical severity or an AGPL licence. `.github/workflows/codeql.yml` runs CodeQL static analysis on every push to `master`, every pull request, and weekly, so new queries still reach `master` during quiet periods.
 
 The production build includes a web app manifest and service worker. Once the app has loaded successfully, the browser can offer installation and serves the cached application shell and game assets while offline. Local rankings are browser storage, not part of the service-worker cache.
 
@@ -419,7 +423,7 @@ The MVP includes:
 - continuously running monotonic timer, progress as text, correct/incorrect feedback, and results;
 - local rankings, personal bests, preferences, and data clearing;
 - English, Croatian, and German interface with immediate switching;
-- main menu, help, settings, responsive game screen, and results views;
+- main menu, help, rankings, settings, about, responsive game screen, and results views;
 - mouse, touchpad, and touchscreen support;
 - one fixed icon and color per symbol, drawn with the Lucide library (repository-owned artwork is [not built yet](#specified-but-not-built-yet));
 - optional installable/offline browser mode after initial load.
@@ -467,4 +471,4 @@ The MVP is complete when the following is true. Notes in parentheses mark what i
 
 The domain model should allow later multiplayer and tournament work, but no networking or tournament UI is required now. A future multiplayer mode could present the same card pair to multiple players and award the round to the first correct response. Tournament formats could later build on those matches. Their identities, results, fairness model, synchronization, and rankings must remain separate from the local single-player timer.
 
-See [IMPLEMENTATION_PLAN.md](./documents/IMPLEMENTATION_PLAN.md) for the proposed delivery sequence.
+See [IMPLEMENTATION_PLAN.md](./documents/IMPLEMENTATION_PLAN.md) for the original delivery plan.
