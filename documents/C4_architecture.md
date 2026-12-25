@@ -163,6 +163,8 @@ flowchart LR
   Dev -->|push to master| Deploy[GitHub Actions: deploy-pages.yml<br>build with PUBLIC_BASE_PATH=/recognizer/,<br>unit tests, non-blocking mutation tests,<br>coverage and mutation badges]
   Deploy --> Pages[GitHub Pages<br>marcelpetrick.github.io/recognizer]
   Pages --> Browser[Player's browser<br>SPA + service worker + localStorage]
+  Owner[Repository owner] -->|publishes a release| Sbom[GitHub Actions: release-sbom.yml<br>npm run sbom from the release tag,<br>SPDX and CycloneDX, signed attestation]
+  Sbom -->|attaches both files| Release[GitHub release]
   Scan --> Alerts[GitHub code scanning alerts]
   Dependabot[Dependabot weekly] -->|opens pull requests| Dev
 ```

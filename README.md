@@ -373,6 +373,29 @@ The production build includes a web app manifest and service worker. Once the ap
 
 The rendered symbol system uses a fixed, catalog-complete mapping to vector icons from the Lucide library (`src/components/symbolIcons.ts`): every symbol has a stable silhouette, one defined primary color, and a dark outline. The catalog and its rendering coverage are automatically tested. See [REVIEW_AND_WORKFLOW.md](./documents/REVIEW_AND_WORKFLOW.md) for the architecture review, corrective priorities, and Mermaid workflows.
 
+### Software bill of materials
+
+The workflow `.github/workflows/release-sbom.yml` attaches two files to every published [release](https://github.com/marcelpetrick/recognizer/releases): `recognizer-<version>.spdx.json` (SPDX 2.3) and `recognizer-<version>.cdx.json` (CycloneDX 1.5). Releases published before the workflow existed have them only if the owner started it by hand for their tag.
+
+Download the files of a release and check that this repository's workflow made them (needs the [GitHub CLI](https://cli.github.com/)):
+
+```bash
+gh release download vX.Y.Z -R marcelpetrick/recognizer --pattern 'recognizer-*.json' --dir sbom
+gh attestation verify sbom/recognizer-X.Y.Z.spdx.json -R marcelpetrick/recognizer
+gh attestation verify sbom/recognizer-X.Y.Z.cdx.json -R marcelpetrick/recognizer
+```
+
+To check the content too, check out the tag, run `npm ci`, and compare the downloaded files in `sbom/` with the lockfile and a fresh build: `npm run sbom -- --verify`. Without `--verify` the command writes new files for the current checkout.
+
+Both files list the same packages: everything in `package-lock.json`, including optional binaries for other platforms that a given machine never installs. Each package has one role:
+
+| Role | Meaning | CycloneDX | SPDX relationship to the game |
+| --- | --- | --- | --- |
+| Runtime | Its code is in the production build, or the lockfile does not mark it as development | `scope: required` (`optional` for an optional package that is not in the build) | `RUNTIME_DEPENDENCY_OF` |
+| Development | Used only to build or test, not shipped | `scope: excluded` and the property `cdx:npm:package:development` | `DEV_DEPENDENCY_OF` |
+
+The source maps of a production build decide what is shipped. That is why the Workbox packages in the service worker count as runtime although npm installs them through a development dependency. Small helpers that the build tools generate into the output (Vite, `vite-plugin-pwa`, `workbox-build`) are not traced: those tools are listed as development. The licences are the ones the packages declare.
+
 ## MVP scope
 
 The MVP includes:

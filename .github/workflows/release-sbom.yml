@@ -1,0 +1,104 @@
+name: Release SBOM
+
+on:
+  release:
+    types: [published]
+  # Repair a release: creates its SBOM files again and replaces the assets.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of an existing release, for example v1.2.3
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-sbom-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+# The tag is untrusted text: scripts read it from the environment only, and the
+# first step of the first job rejects everything that is not a plain version.
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  # npm ci runs code of the dependencies, so this job cannot write anything.
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check the tag format
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The release tag must look like v1.2.3"
+            exit 1
+          fi
+      - name: Check out the release
+        uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          path: release
+          persist-credentials: false
+      # For a published release this is the same commit. For a repair it is the
+      # selected branch, so releases older than the script can get an SBOM too.
+      - name: Check out the SBOM script
+        uses: actions/checkout@v7
+        with:
+          path: tools
+          sparse-checkout: scripts
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Check that the tag matches package.json
+        working-directory: release
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [[ "$TAG" != "v$version" ]]; then
+            echo "::error::The tag is $TAG, but package.json has version $version"
+            exit 1
+          fi
+      - run: npm ci
+        working-directory: release
+      - name: Generate and verify the SBOM
+        working-directory: release
+        run: node ../tools/scripts/sbom.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-sbom
+          path: release/sbom/
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    needs: generate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # upload release assets
+      id-token: write # sign the attestation
+      attestations: write # store the attestation
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-sbom
+          path: sbom
+      # Signed proof that this workflow made the files: gh attestation verify.
+      - uses: actions/attest@v4
+        with:
+          subject-path: sbom/*.json
+      - name: Attach the SBOM to the release
+        run: |
+          name="recognizer-${TAG#v}"
+          gh release upload "$TAG" "sbom/$name.spdx.json" "sbom/$name.cdx.json" --clobber
+      - name: Verify the release assets
+        run: |
+          name="recognizer-${TAG#v}"
+          gh release download "$TAG" --dir published --pattern "$name.*.json"
+          cmp "sbom/$name.spdx.json" "published/$name.spdx.json"
+          cmp "sbom/$name.cdx.json" "published/$name.cdx.json"

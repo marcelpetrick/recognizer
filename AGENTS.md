@@ -23,6 +23,10 @@ Run the affected checks and keep them green; before finishing a task, run the fu
 - E2E runs against the **production build** (`vite preview`), not the dev server.
 - Prove fixes for real: break the fix and watch the guarding test fail, then restore it. UI changes get verified in a real browser (screenshots), across all three languages and mobile + desktop widths.
 
+## Releases
+
+The repository owner publishes releases: `gh release create vX.Y.Z --target <sha>`, where `X.Y.Z` is the version in `package.json` of that commit. Publishing starts `.github/workflows/release-sbom.yml`, which attaches the SBOM in SPDX and CycloneDX format. Check that the run is green and the release has both files. To repair a release, run the workflow by hand with its tag; it replaces the files.
+
 ## After significant work
 
 Self-review the changes (correctness, architecture, duplication, conventions). Fix what the review finds — each finding as its own atomic commit. Report findings honestly, including the ones deliberately not fixed and why.
