@@ -47,6 +47,9 @@ export default defineConfig({
   ],
   test: {
     globals: true,
+    // The limit only stops a hanging test. A busy developer machine can need
+    // more than the default 5 s for the first render of a test file.
+    testTimeout: process.env.CI ? 5_000 : 30_000,
     projects: [
       // With one worker, as in a mutation run, projects run in the order of
       // their names. "logic" before "ui" lets the cheap tests fail first.
