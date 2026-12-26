@@ -54,6 +54,9 @@ jobs:
       # the step on apt. A missing library fails the end-to-end tests.
       - run: npx playwright install --only-shell chromium
       - run: npm run test:e2e
+        env:
+          # Test the build made above instead of building the same files again.
+          E2E_REUSE_BUILD: 1
       # playwright.config.ts keeps a trace for every failed test; without this
       # step those traces die with the runner and CI failures are undebuggable.
       - name: Upload Playwright report
