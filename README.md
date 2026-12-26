@@ -355,7 +355,7 @@ npm run sbom          # software bill of materials in sbom/, generated and verif
 npm run test:e2e
 ```
 
-Before the first end-to-end run, install the browser it uses with `npx playwright install chromium` (both the desktop and the mobile project run on Chromium). The Playwright suite builds the production bundle and tests it through `vite preview`, so the end-to-end runs exercise the real deployable artifact, including the service worker.
+Before the first end-to-end run, install the browser it uses with `npx playwright install chromium` (both the desktop and the mobile project run on Chromium). The Playwright suite builds the production bundle and tests it through `vite preview`, so the end-to-end runs exercise the real deployable artifact, including the service worker. With `E2E_REUSE_BUILD=1` it serves the existing `dist/` instead of building again; use that only directly after a successful build of the same files.
 
 Run all of these checks except the mutation tests through the local pipeline:
 
