@@ -365,16 +365,21 @@ Run all of these checks except the mutation tests through the local pipeline:
 
 Use `./localPipeline.sh --install` after a fresh checkout, `--skip-e2e` when browser tests cannot run locally, and `--report-dir reports/local-pipeline` to retain per-stage logs and the final summary.
 
+Independent stages run at the same time, in up to four lanes. The output of these stages appears stage by stage when all of them are done. The type check runs once, so the build stage only bundles, and the browser tests use the bundle of that stage. A failed stage does not stop the others: the summary lists the result and the duration of every stage, and the exit status is 1 if any of them failed.
+
 ```mermaid
 flowchart LR
-  Install[npm ci or existing node_modules] --> Format[Prettier check]
-  Format --> Docs[Markdown link check]
-  Docs --> Lint[ESLint]
-  Lint --> Types[TypeScript check]
-  Types --> Unit[Vitest unit and component tests]
-  Unit --> Build[Production PWA build]
+  Install[npm ci or existing node_modules] --> Docs[Markdown link check]
+  Docs --> Format[Prettier check]
+  Docs --> Types[TypeScript check]
+  Docs --> Unit[Vitest unit and component tests]
+  Docs --> Build[Production PWA bundle]
+  Format --> Lint[ESLint]
   Build --> Sbom[SBOM generation and check]
-  Sbom --> Browser[Playwright desktop and mobile tests]
+  Lint --> Browser[Playwright desktop and mobile tests]
+  Types --> Browser
+  Unit --> Browser
+  Sbom --> Browser
   Browser --> Summary[Stage summary and exit status]
 ```
 
