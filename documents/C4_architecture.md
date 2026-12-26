@@ -160,7 +160,7 @@ The complete game workflow, from the menu through a run to the results or a conf
 
 ```mermaid
 flowchart LR
-  Dev[Developer push / PR] -->|push to master or pull request| CI[GitHub Actions: ci.yml<br>format, links, lint, types, unit, build, SBOM, e2e,<br>mutation tests with score gate]
+  Dev[Developer push / PR] -->|push to master or pull request| CI[GitHub Actions: ci.yml<br>format, links, lint, types, unit, build, SBOM, e2e,<br>mutation tests in shards, merged score gate]
   Dev -->|push to master, pull request, weekly| Scan[GitHub Actions: codeql.yml<br>CodeQL security-extended]
   Dev -->|pull request| Review[GitHub Actions: dependency-review.yml<br>advisory and licence gate]
   Dev -->|push to master| Deploy[GitHub Actions: deploy-pages.yml<br>build with PUBLIC_BASE_PATH=/recognizer/,<br>unit tests, non-blocking mutation tests,<br>coverage and mutation badges]
