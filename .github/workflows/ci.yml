@@ -29,6 +29,15 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      # deploy-pages.yml makes the coverage badges from it.
+      - name: Upload coverage summary
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-summary
+          path: coverage/coverage-summary.json
+          retention-days: 90
+          if-no-files-found: error
+          overwrite: true
       - run: npm run build
       # The same script makes the release SBOM (release-sbom.yml), so a broken one
       # shows up here and not at the release.
@@ -107,12 +116,13 @@ jobs:
           path: reports/mutation-shards
       # Needs no npm packages.
       - run: node scripts/mergeMutationReports.mjs
+      # deploy-pages.yml makes the mutation badge from it.
       - name: Upload mutation report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: mutation-report
           path: reports/mutation/mutation.json
-          retention-days: 7
+          retention-days: 90
           if-no-files-found: ignore
           overwrite: true

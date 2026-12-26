@@ -1,27 +1,77 @@
 name: Deploy to GitHub Pages
 
+# Deploys a commit of master after its CI run was successful, and reuses the
+# coverage and mutation results of that run for the README badges.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [master]
+  # Deploys the newest commit of master that passed CI again.
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+permissions: {}
 
 # One deployment at a time. Queued runs collapse to the latest, but a run that
-# is already deploying is never cancelled half-way through.
+# is already deploying is never cancelled half-way through. A run that will not
+# deploy gets a group of its own, so it cannot push out a waiting deployment.
 concurrency:
-  group: pages
+  group: ${{ (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')) && 'pages' || format('pages-skipped-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
+  # npm ci runs code of the dependencies, so this job cannot write anything. The
+  # conditions also keep out CI runs of pull requests: this workflow has more
+  # rights than they have and must never run their code.
   build:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'master' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read # find the CI run and download its artifacts
     steps:
+      # Normally this is the run that started the workflow. When an older CI run
+      # is repeated, a newer one exists: deploy that one, never an older commit.
+      # The list can lag behind, so the starting run counts as well.
+      - name: Select the newest successful CI run
+        id: ci
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRIGGER: ${{ github.event.workflow_run.run_number || 0 }} ${{ github.event.workflow_run.id }} ${{ github.event.workflow_run.head_sha }}
+        run: |
+          listed="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=master&event=push&status=success&per_page=20" \
+            --jq '.workflow_runs[] | "\(.run_number) \(.id) \(.head_sha)"')"
+          read -r number id sha < <(printf '%s\n%s\n' "$TRIGGER" "$listed" | sort -rn | head -n 1)
+          if [[ -z "$sha" ]]; then
+            echo "::error::No successful CI run of a push to master"
+            exit 1
+          fi
+          echo "CI run #$number ($id), commit $sha"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.ci.outputs.sha }}
+          persist-credentials: false
+      # Before npm ci, so no step after it needs the token.
+      - uses: actions/download-artifact@v8
+        with:
+          name: coverage-summary
+          path: ci-results
+          run-id: ${{ steps.ci.outputs.id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: mutation-report
+          path: ci-results
+          run-id: ${{ steps.ci.outputs.id }}
+          github-token: ${{ github.token }}
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -30,23 +80,9 @@ jobs:
       - run: npm run build
         env:
           PUBLIC_BASE_PATH: /recognizer/
-      # Measure coverage and the mutation score for the README badges; the files ship inside the
-      # site under badges/. The mutation run delays the deployment, but the badge then shows the
-      # deployed commit, without waiting for the CI workflow or reading its artifacts. A failed or
-      # timed-out run does not block the deployment: the mutation job in ci.yml is the gate. A run
-      # below the score still writes its report; without a report the site has no mutation badge.
-      - run: npm test
-      - run: npm run test:mutation
-        continue-on-error: true
-        timeout-minutes: 60
+      # The files ship inside the site under badges/.
       - name: Write the badge files
-        run: |
-          if [ -f reports/mutation/mutation.json ]; then
-            node scripts/coverageBadges.mjs coverage/coverage-summary.json dist/badges reports/mutation/mutation.json
-          else
-            echo "::warning::No mutation report, so the site has no mutation score badge"
-            node scripts/coverageBadges.mjs coverage/coverage-summary.json dist/badges
-          fi
+        run: node scripts/coverageBadges.mjs ci-results/coverage-summary.json dist/badges ci-results/mutation.json
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
@@ -55,6 +91,9 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

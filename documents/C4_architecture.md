@@ -163,7 +163,7 @@ flowchart LR
   Dev[Developer push / PR] -->|push to master or pull request| CI[GitHub Actions: ci.yml<br>format, links, lint, types, unit, build, SBOM, e2e,<br>mutation tests in shards, merged score gate]
   Dev -->|push to master, pull request, weekly| Scan[GitHub Actions: codeql.yml<br>CodeQL security-extended]
   Dev -->|pull request| Review[GitHub Actions: dependency-review.yml<br>advisory and licence gate]
-  Dev -->|push to master| Deploy[GitHub Actions: deploy-pages.yml<br>build with PUBLIC_BASE_PATH=/recognizer/,<br>unit tests, non-blocking mutation tests,<br>coverage and mutation badges]
+  CI -->|passed for a push to master,<br>coverage and mutation results| Deploy[GitHub Actions: deploy-pages.yml<br>build with PUBLIC_BASE_PATH=/recognizer/,<br>coverage and mutation badges]
   Deploy --> Pages[GitHub Pages<br>marcelpetrick.github.io/recognizer]
   Pages --> Browser[Player's browser<br>SPA + service worker + localStorage]
   Owner[Repository owner] -->|publishes a release| Sbom[GitHub Actions: release-sbom.yml<br>npm run sbom from the release tag,<br>SPDX and CycloneDX, signed attestation]
