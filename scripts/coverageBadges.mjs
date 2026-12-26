@@ -9,6 +9,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
+import { mutationScore } from './mutationScore.mjs'
 
 const [
   summaryPath = 'coverage/coverage-summary.json',
@@ -34,22 +35,6 @@ function writeBadge(file, label, pct, steps) {
   }
   writeFileSync(join(outDir, file), `${JSON.stringify(badge)}\n`)
   console.log(`${label}: ${badge.message}`)
-}
-
-/** Mutation score as Stryker's gate counts it: timeouts are detected, uncovered mutants are not. */
-function mutationScore(report) {
-  const count = {}
-  for (const { mutants } of Object.values(report.files)) {
-    for (const { status } of mutants) count[status] = (count[status] ?? 0) + 1
-  }
-  const { Killed = 0, Timeout = 0, Survived = 0, NoCoverage = 0 } = count
-  const valid = Killed + Timeout + Survived + NoCoverage
-  if (valid === 0) throw new Error('The mutation report has no valid mutants')
-  console.log(`mutants: ${JSON.stringify(count)}`)
-  console.log(
-    `mutation score without timeouts: ${((Killed / valid) * 100).toFixed(2)}%`,
-  )
-  return ((Killed + Timeout) / valid) * 100
 }
 
 mkdirSync(outDir, { recursive: true })
