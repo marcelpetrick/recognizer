@@ -3,6 +3,16 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// Tests of plain logic: they need no browser environment. Creating jsdom takes
+// longer than running them, and a mutation run repeats that for most mutants.
+const logicTests = [
+  'src/domain/**/*.test.ts',
+  'src/i18n/**/*.test.ts',
+  'src/feedback.test.ts',
+]
+// An aborted mutation run leaves a copy of the tests in .stryker-tmp.
+const noUnitTests = ['e2e/**', 'node_modules/**', 'dist/**', '.stryker-tmp/**']
+
 const { version } = JSON.parse(readFileSync('./package.json', 'utf-8'))
 
 // Deployment targets that serve from a subpath (e.g. GitHub Pages) set
@@ -36,11 +46,31 @@ export default defineConfig({
     }),
   ],
   test: {
-    environment: 'jsdom',
     globals: true,
-    setupFiles: ['./src/test/setup.ts'],
-    // An aborted mutation run leaves a copy of the tests in .stryker-tmp.
-    exclude: ['e2e/**', 'node_modules/**', 'dist/**', '.stryker-tmp/**'],
+    projects: [
+      // With one worker, as in a mutation run, projects run in the order of
+      // their names. "logic" before "ui" lets the cheap tests fail first.
+      {
+        extends: true,
+        test: {
+          name: 'logic',
+          environment: 'node',
+          include: logicTests,
+          exclude: noUnitTests,
+          setupFiles: ['./src/test/setup.ts'],
+        },
+      },
+      // Every other test file, so a new one can not be left out.
+      {
+        extends: true,
+        test: {
+          name: 'ui',
+          environment: 'jsdom',
+          exclude: [...noUnitTests, ...logicTests],
+          setupFiles: ['./src/test/setup.ts', './src/test/setupDom.ts'],
+        },
+      },
+    ],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
