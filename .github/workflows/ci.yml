@@ -40,7 +40,10 @@ jobs:
           path: sbom/
           retention-days: 7
           if-no-files-found: error
-      - run: npx playwright install --with-deps chromium
+      # Only the headless shell, which is all the tests use. The runner image has
+      # Google Chrome and so the system libraries; --with-deps would spend most of
+      # the step on apt. A missing library fails the end-to-end tests.
+      - run: npx playwright install --only-shell chromium
       - run: npm run test:e2e
       # playwright.config.ts keeps a trace for every failed test; without this
       # step those traces die with the runner and CI failures are undebuggable.
