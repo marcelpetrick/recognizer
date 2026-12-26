@@ -79,7 +79,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [app, views, texts, storage, game, rest]
+        shard: [app, views, rest]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

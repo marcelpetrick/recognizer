@@ -16,9 +16,6 @@ const scope = [
 const namedShards = {
   app: ['src/App.tsx'],
   views: ['src/main.tsx', 'src/views/**', 'src/components/**'],
-  texts: ['src/i18n/**'],
-  storage: ['src/domain/storage.ts'],
-  game: ['src/domain/game.ts', 'src/domain/timer.ts'],
 }
 export const shardNames = [...Object.keys(namedShards), 'rest']
 
